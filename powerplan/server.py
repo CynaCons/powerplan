@@ -290,6 +290,18 @@ def _extra_tools() -> list:
                          "properties": {"name": {"type": "string"}, **_PLAN_PATH_PROP}},
         ),
         Tool(
+            name="open_plan",
+            description=(
+                "Open a plan in the PowerPlan editor (powerplan web) on this machine, as a tab "
+                "labelled with your agent name, so the user can watch and edit it while you work. "
+                "Starts the editor (and a browser window) if it is not running. Returns the URL."
+            ),
+            inputSchema={"type": "object", "properties": {
+                "agent": {"type": "string", "description": "Your agent name (letters, digits, dots, dashes)."},
+                "browser": {"type": "boolean", "description": "Open a browser window when starting the editor (default true)."},
+                **_PLAN_PATH_PROP}},
+        ),
+        Tool(
             name="get_plan",
             description=(
                 "The whole plan as JSON for tools and editors: title, goal, agent (who runs it), "
@@ -864,6 +876,14 @@ async def _call_tool(name: str, arguments: dict[str, Any]) -> list:
             _, result, path = _mutate_result(args, lambda p: ed.apply_edit_ops(p, ops or []))
             return _ok(path=str(path), applied=len(result), results=result)
 
+        if name == "open_plan":
+            from powerplan import web
+
+            path = resolve_plan_path(args.get("plan_path"))
+            out = web.open_plan(str(path), args.get("agent") or None, browser=args.get("browser", True) is not False)
+            return _ok(**out, message=("started powerplan web and opened " if out["started"] else "opened ")
+                       + f"{path.name} at {out['url']}")
+
         if name == "get_plan":
             from powerplan import editing as ed
 
@@ -1195,6 +1215,11 @@ async def main() -> None:
 
 
 def run_sync() -> None:
+    """Console entry: ``powerplan`` runs the MCP server; ``powerplan web`` the editor."""
+    if len(sys.argv) > 1 and sys.argv[1] == "web":
+        from powerplan import web
+
+        raise SystemExit(web.main(sys.argv[2:]))
     asyncio.run(main())
 
 

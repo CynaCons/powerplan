@@ -16,7 +16,7 @@ mcp-name: io.github.CynaCons/powerplan
 | **MCP server name** | `powerplan` |
 | **PyPI** | [`powerplan-mcp`](https://pypi.org/project/powerplan-mcp/) (`powerplan` is a different, unrelated package) |
 | **Registry** | `io.github.CynaCons/powerplan` |
-| **Status** | v0.12.0 — safe concurrent writes, subtasks, plan agent ([PLAN.md](PLAN.md)) |
+| **Status** | v0.13.0 — the PowerPlan editor (`powerplan web`) ([PLAN.md](PLAN.md)) |
 | **Site** | [GitHub Pages](https://cynacons.github.io/powerplan/) |
 | **Pairs with** | [PowerSpawn](https://github.com/CynaCons/PowerSpawn) (optional) |
 
@@ -143,9 +143,14 @@ without proof, and multi-agent swarms step on each other. powerplan is the
 | `add_subtask` / `complete_subtask` / `reopen_subtask` / `update_subtask` / `remove_subtask` | Subtasks: indented checkboxes under one task |
 | `set_plan_agent` | Write `**Agent:** name` under the plan goal: the agent that runs this plan |
 | `get_plan` / `edit_rows` | Whole plan as JSON, and editor row ops (tick, text, insert, delete, indent, outdent, move, titles) in one write |
+| `open_plan` | Open a plan in the PowerPlan editor (`powerplan web`) as a tab with your agent name |
 | `check_plan` | Structure lint |
 | `show_current_iteration` | **Turn closer** — status view (status, progress count, goal, tasks) to paste at the end of every major turn |
 | `show_plan` | Compact human skim (not a full dump) |
+
+**The editor.** `powerplan web` opens the PowerPlan editor in your browser: type
+in place, Enter for a new row, Tab for a subtask, tabs for several plans, and
+live follow of what agents write. See [docs/WEB.md](docs/WEB.md).
 
 **Concurrent writers.** Every write result carries `plan_version`. Send it back
 as `base_version` on your next write: if the editor or another agent changed
