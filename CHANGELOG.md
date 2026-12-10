@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.0 — 2026-12-10
+
+The editor, embeddable with an Agent Board.
+
+- `PowerPlanEditor.mount(root, options)` takes two optional host hooks, used by
+  PowerScroll's plan page (which vendors `powerplan/web/editor.js` and
+  `editor.css`): `links(version)` shows each task's board card (number and
+  column) on its row, and `kickoff: { boards(), run({ version, boardId }) }`
+  adds a **Kick off…** button and dialog: pick an iteration (default: the
+  current one) and a board, preview one card per task (Done for ticked tasks,
+  waiting for owner requests), run it, then copy one PowerSpawn `spawn_*` call
+  per To do card.
+- `api.refresh()` redraws without losing the caret; `api.reload()` re-reads
+  the plan now.
+- `powerplan web` is unchanged for users (it has no board, so no Kick off).
+
 ## 0.13.0 — 2026-12-10
 
 The PowerPlan editor.

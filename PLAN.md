@@ -278,7 +278,14 @@ heavy deps.
 - [x] Row ops follow rows by expect text; empty checkbox lines parse as tasks [agent: claude-opus-5-5]
 - [x] tests/test_web.py and a Playwright drive of the real editor [agent: claude-opus-5-5]
 - [x] docs/WEB.md, README, CHANGELOG, version 0.13.0 [agent: claude-opus-5-5]
-- [ ] Merge to main, publish (PyPI + MCP Registry), verify [agent: claude-opus-5-5]
+- [x] Merge to main, publish (PyPI + MCP Registry), verify [agent: claude-opus-5-5]
+
+### v0.14.0 — Embeddable editor: board links and Kick off
+**Goal:** PowerScroll's plan page vendors the editor: card chips on task rows and a Kick off dialog through host hooks.
+- [x] links(version) host hook: card number and column on task rows [agent: claude-opus-5-5]
+- [x] kickoff host hook: dialog (iteration, board, card preview), result with spawn calls [agent: claude-opus-5-5]
+- [x] refresh() / reload() API; version 0.14.0, CHANGELOG [agent: claude-opus-5-5]
+- [ ] Merge to main, publish with 0.12/0.13 (PyPI + MCP Registry) [agent: claude-opus-5-5]
 
 ## Backlog
 - Move **Current Status** to top of managed template (powernote convention)

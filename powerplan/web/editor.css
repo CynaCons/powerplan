@@ -259,3 +259,6 @@
 .pp-backlog h3 { font-size: 13px; color: var(--on-var); margin: 0 0 4px; font-weight: 600; }
 .pp-backlog ul { margin: 0; padding-left: 20px; color: var(--on-var); font-size: 13px; }
 html, body { margin: 0; height: 100%; }
+.pp-selin { width: 100%; border: 1px solid var(--outline-var); border-radius: 10px; padding: 6px 10px; background: var(--surface); color: var(--on); font: inherit; font-size: 13px; }
+.pp-hint.is-bad { color: var(--err); }
+.pp-dlg__f .pp-btn[disabled] { opacity: .55; cursor: default; }

@@ -119,7 +119,7 @@ mcp-name: io.github.CynaCons/powerplan
 | **MCP server name** | `powerplan` |
 | **PyPI** | [`powerplan-mcp`](https://pypi.org/project/powerplan-mcp/) (`powerplan` is a different, unrelated package) |
 | **Registry** | `io.github.CynaCons/powerplan` |
-| **Status** | v0.13.0 — the PowerPlan editor (`powerplan web`) ([PLAN.md](PLAN.md)) |
+| **Status** | v0.14.0 — the PowerPlan editor (`powerplan web`), embeddable with Agent Board links ([PLAN.md](PLAN.md)) |
 | **Site** | [GitHub Pages](https://cynacons.github.io/powerplan/) |
 | **Pairs with** | [PowerSpawn](https://github.com/CynaCons/PowerSpawn), [PowerScroll](https://github.com/CynaCons/PowerScroll) (optional) |
 
