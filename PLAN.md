@@ -249,6 +249,23 @@ heavy deps.
 - [x] Version bump 0.11.0 across the six release files; full pytest green [agent: claude-opus-5]
 - [x] Push to main, dispatch Publish (PyPI + MCP Registry), verify both live [agent: claude-opus-5]
 
+## v0.12 — Safe concurrent writes
+> Many writers on one PLAN.md (agents, the editor, PowerSpawn) without lost updates; subtasks and the plan's agent become first-class.
+
+### v0.12.0 — Safe writes, subtasks, plan agent, editor ops (ACTIVE)
+**Goal:** Every write is locked across processes and can carry the version it was based on; subtasks, the Agent line and editor row ops have tools.
+- [x] Subtasks: parse indented checkboxes, round-trip byte-exact, add/complete/reopen/update/remove_subtask [agent: claude-opus-5-5]
+- [x] Fix add_task placing a task between another task and its subtasks [agent: claude-opus-5-5]
+- [x] Keep the [agent: x] tag and CRLF line endings when ticking, reopening or rewriting [agent: claude-opus-5-5]
+- [x] Refuse multi-line task and subtask text [agent: claude-opus-5-5]
+- [x] Plan version (sha256[:16]) on every read and write; base_version compare-and-swap with StaleVersion [agent: claude-opus-5-5]
+- [x] Cross-process lock around read-modify-write (fcntl / msvcrt, temp dir) [agent: claude-opus-5-5]
+- [x] Plan agent line (**Agent:** name) with set_plan_agent and name validation [agent: claude-opus-5-5]
+- [x] Editor row ops (edit_rows) and JSON plan model (get_plan) for the ink editor [agent: claude-opus-5-5]
+- [x] tests/test_safe_writes.py incl. two-process race and MCP surface [agent: claude-opus-5-5]
+- [x] Version bump 0.12.0, CHANGELOG, INSTRUCTIONS [agent: claude-opus-5-5]
+- [ ] Merge to main, tag v0.12.0, dispatch Publish (PyPI + MCP Registry), verify [agent: claude-opus-5-5]
+
 ## Backlog
 - Move **Current Status** to top of managed template (powernote convention)
 - Backlog item CRUD: `update_backlog_item` / `remove_backlog_item` (iteration tasks got this in v0.5.1; backlog entries are still append-only)

@@ -69,6 +69,12 @@ INSTRUCTIONS = """powerplan keeps this project's PLAN.md: majors, iterations and
   quick items this turn tracks that are not in PLAN.md, each marked -> plan, -> backlog
   or -> drop. Mirror -> plan with add_tasks and -> backlog with add_to_backlog before the
   turn ends; drop the rest.
+- Every successful write returns plan_version. Pass it back as base_version on your next
+  write: if someone else (the editor, another agent) changed PLAN.md in between, the write
+  is refused with StaleVersion and the current version, so re-read and retry instead of
+  overwriting their change. Subtasks (indented checkboxes) have their own tools
+  (add_subtask, complete_subtask, ...). The plan's "**Agent:** name" line says which agent
+  runs the plan; set it with set_plan_agent.
 """
 
 server = Server("powerplan", instructions=INSTRUCTIONS)
@@ -152,9 +158,23 @@ def _resolve_existing(arguments: dict[str, Any]) -> Path:
     return resolve_plan_path(arguments.get("plan_path"), must_exist=True)
 
 
+# Version of the plan after the last write made by the current tool call; the
+# call_tool wrapper adds it to the result as ``plan_version``.
+_last_version: dict[str, Optional[str]] = {"v": None}
+
+
+def _save(path, fn, arguments: dict[str, Any], **kw):
+    plan = mut.mutate_and_save(
+        path, fn, allow_create=False, base_version=arguments.get("base_version"), **kw
+    )
+    if not kw.get("dry_run"):
+        _last_version["v"] = plan.version
+    return plan
+
+
 def _mutate(arguments: dict[str, Any], fn: Callable) -> list:
     path = _resolve_existing(arguments)
-    plan = mut.mutate_and_save(path, fn, allow_create=False)
+    plan = _save(path, fn, arguments)
     return _ok(
         path=str(path),
         iterations=len(plan.all_iterations()),
@@ -170,7 +190,7 @@ def _mutate_result(arguments: dict[str, Any], fn: Callable):
     def wrapped(p):
         holder["r"] = fn(p)
 
-    plan = mut.mutate_and_save(path, wrapped, allow_create=False)
+    plan = _save(path, wrapped, arguments)
     return plan, holder.get("r"), path
 
 
@@ -185,8 +205,134 @@ def _pairs_ok(path, version: str, verb: str, pairs) -> list:
     )
 
 
+_MUTATING = {
+    "create_major", "create_iteration", "set_iteration_goal", "add_task", "add_tasks",
+    "complete_task", "reopen_task", "update_task", "remove_task", "defer_task",
+    "add_to_backlog", "append_prose", "start_iteration", "close_iteration", "apply_ops",
+    "add_subtask", "complete_subtask", "reopen_subtask", "update_subtask", "remove_subtask",
+    "set_plan_agent", "edit_rows",
+}
+_BASE_VERSION_PROP = {
+    "base_version": {
+        "type": "string",
+        "description": (
+            "Optional plan_version from your last read or write. If the file changed "
+            "since, nothing is written and the error carries current_version."
+        ),
+    }
+}
+_SUBTASK_ADDRESS_PROPS = {
+    "task": {"type": "string", "description": "The parent task (exact, else unique substring)."},
+    "index": {"type": "integer", "minimum": 1, "description": "The parent task's 1-based position."},
+    "subtask": {"type": "integer", "minimum": 1, "description": "1-based subtask position under that task."},
+    "subtask_text": {"type": "string", "description": "Subtask text (exact, else unique substring)."},
+}
+
+
+def _extra_tools() -> list:
+    sub_common = {**_SUBTASK_ADDRESS_PROPS, **_PLAN_PATH_PROP}
+    return [
+        Tool(
+            name="add_subtask",
+            description=(
+                "Add a subtask (indented checkbox) under one task: version + task or index, "
+                "text. Optional position (1-based, insert before), done, agent."
+            ),
+            inputSchema={
+                "type": "object",
+                "required": ["version", "text"],
+                "properties": {
+                    "version": {"type": "string"},
+                    "text": {"type": "string"},
+                    "task": _SUBTASK_ADDRESS_PROPS["task"],
+                    "index": _SUBTASK_ADDRESS_PROPS["index"],
+                    "expect": {"type": "string", "description": "Assert the parent task's text first."},
+                    "position": {"type": "integer", "minimum": 1},
+                    "done": {"type": "boolean"},
+                    **_PLAN_PATH_PROP,
+                    **_AGENT_PROP,
+                },
+            },
+        ),
+        Tool(
+            name="complete_subtask",
+            description="Tick one subtask: version, task or index, subtask or subtask_text.",
+            inputSchema={"type": "object", "required": ["version"],
+                         "properties": {"version": {"type": "string"}, **sub_common, **_AGENT_PROP}},
+        ),
+        Tool(
+            name="reopen_subtask",
+            description="Untick one subtask: version, task or index, subtask or subtask_text.",
+            inputSchema={"type": "object", "required": ["version"],
+                         "properties": {"version": {"type": "string"}, **sub_common, **_AGENT_PROP}},
+        ),
+        Tool(
+            name="update_subtask",
+            description="Rewrite one subtask's text, keeping its tick and agent tag.",
+            inputSchema={"type": "object", "required": ["version", "text"],
+                         "properties": {"version": {"type": "string"}, "text": {"type": "string"},
+                                        **sub_common, **_AGENT_PROP}},
+        ),
+        Tool(
+            name="remove_subtask",
+            description="Delete one subtask.",
+            inputSchema={"type": "object", "required": ["version"],
+                         "properties": {"version": {"type": "string"}, **sub_common}},
+        ),
+        Tool(
+            name="set_plan_agent",
+            description=(
+                "Set who runs this plan: writes '**Agent:** <name>' under the plan's goal. "
+                "name is letters, digits, dots and dashes (e.g. claude-opus-5-5, codex-5.3). "
+                "An empty name removes the line."
+            ),
+            inputSchema={"type": "object", "required": ["name"],
+                         "properties": {"name": {"type": "string"}, **_PLAN_PATH_PROP}},
+        ),
+        Tool(
+            name="get_plan",
+            description=(
+                "The whole plan as JSON for tools and editors: title, goal, agent (who runs it), "
+                "plan_version, current iteration, units with their iterations and rows "
+                "(tasks depth 0, subtasks depth 1, done, agent tag)."
+            ),
+            inputSchema={"type": "object", "properties": {**_PLAN_PATH_PROP}},
+        ),
+        Tool(
+            name="edit_rows",
+            description=(
+                "Editor operations on an iteration's flat rows (tasks and subtasks in file order, "
+                "numbered from 0), applied in one write; any failure writes nothing. ops: "
+                "{op: tick, version, row, done?} | {op: text, version, row, text} | "
+                "{op: insert, version, after (-1 for first), text, depth 0|1} | "
+                "{op: delete|indent|outdent, version, row} | {op: move, version, row, dir -1|1} | "
+                "{op: goal|iteration_title, version, text} | {op: major_title, major, text} | "
+                "{op: plan_title, text} | {op: plan_agent, agent}. Row ops accept expect "
+                "(the row's current text). A top-level version is used by ops that give none."
+            ),
+            inputSchema={
+                "type": "object",
+                "required": ["ops"],
+                "properties": {
+                    "ops": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "object"}},
+                    "version": {"type": "string", "description": "Default iteration for ops that give none."},
+                    **_PLAN_PATH_PROP,
+                },
+            },
+        ),
+    ]
+
+
 @server.list_tools()
 async def list_tools() -> list:
+    tools = _base_tools() + _extra_tools()
+    for tool in tools:
+        if tool.name in _MUTATING:
+            tool.inputSchema.setdefault("properties", {}).update(_BASE_VERSION_PROP)
+    return tools
+
+
+def _base_tools() -> list:
     return [
         # --- agent-first reads ---
         Tool(
@@ -637,8 +783,92 @@ async def list_tools() -> list:
 
 @server.call_tool()
 async def call_tool(name: str, arguments: dict[str, Any]) -> list:
+    _last_version["v"] = None
+    result = await _call_tool(name, arguments)
+    if _last_version["v"] and result:
+        try:
+            body = json.loads(result[0].text)
+            if isinstance(body, dict) and body.get("success"):
+                body["plan_version"] = _last_version["v"]
+                return _text(json.dumps(body, indent=2))
+        except (ValueError, AttributeError, IndexError):
+            pass
+    return result
+
+
+def _sub_addr(args: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "task": args.get("task"),
+        "index": args.get("index"),
+        "subtask": args.get("subtask"),
+        "subtask_text": args.get("subtask_text"),
+    }
+
+
+def _sub_ok(path, ver: str, verb: str, pair) -> list:
+    parent, sub = pair
+    return _ok(
+        path=str(path),
+        version=ver,
+        task=parent.text,
+        subtask={"text": sub.text, "done": sub.done},
+        message=f"{verb} 1 subtask",
+    )
+
+
+async def _call_tool(name: str, arguments: dict[str, Any]) -> list:
     try:
         args = arguments or {}
+
+        if name in ("add_subtask", "complete_subtask", "reopen_subtask", "update_subtask", "remove_subtask"):
+            ver = args.get("version")
+            if not ver:
+                return _err("version is required")
+            sa = _sub_addr(args)
+            if name == "add_subtask":
+                fn = lambda p: mut.add_subtask(
+                    p, ver, args.get("text") or "", task=sa["task"], index=sa["index"],
+                    expect=args.get("expect"), done=bool(args.get("done", False)),
+                    agent=args.get("agent"), position=args.get("position"),
+                )
+                verb = "added"
+            elif name == "complete_subtask":
+                fn = lambda p: mut.set_subtask_done(p, ver, True, agent=args.get("agent"), **sa)
+                verb = "completed"
+            elif name == "reopen_subtask":
+                fn = lambda p: mut.set_subtask_done(p, ver, False, agent=args.get("agent"), **sa)
+                verb = "reopened"
+            elif name == "update_subtask":
+                fn = lambda p: mut.update_subtask(p, ver, args.get("text") or "", agent=args.get("agent"), **sa)
+                verb = "updated"
+            else:
+                fn = lambda p: mut.remove_subtask(p, ver, **sa)
+                verb = "removed"
+            _, pair, path = _mutate_result(args, fn)
+            return _sub_ok(path, ver, verb, pair)
+
+        if name == "set_plan_agent":
+            agent_name = args.get("name")
+            _, _, path = _mutate_result(args, lambda p: mut.set_plan_agent(p, agent_name))
+            return _ok(path=str(path), agent=mut.check_agent_name(agent_name),
+                       message="plan agent set" if agent_name else "plan agent removed")
+
+        if name == "edit_rows":
+            from powerplan import editing as ed
+
+            ops = [dict(o) for o in (args.get("ops") or [])]
+            default_version = args.get("version")
+            if default_version:
+                for o in ops:
+                    o.setdefault("version", default_version)
+            _, result, path = _mutate_result(args, lambda p: ed.apply_edit_ops(p, ops or []))
+            return _ok(path=str(path), applied=len(result), results=result)
+
+        if name == "get_plan":
+            from powerplan import editing as ed
+
+            plan = _load(args)
+            return _ok(path=str(plan.path), **ed.plan_model(plan))
 
         if name == "create_plan":
             title = args.get("title")
@@ -900,9 +1130,7 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list:
                 )
 
             try:
-                plan = mut.mutate_and_save(
-                    path, run, allow_create=False, dry_run=dry
-                )
+                plan = _save(path, run, args, dry_run=dry)
             except ValueError as exc:
                 extra: dict[str, Any] = {}
                 if isinstance(exc, mut._OpFailed):
@@ -936,6 +1164,14 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list:
             )
 
         return _err(f"Unknown tool: {name}")
+    except mut.StaleVersionError as e:
+        return _err(
+            str(e),
+            error_type="StaleVersion",
+            written=False,
+            base_version=e.base_version,
+            current_version=e.current_version,
+        )
     except FileNotFoundError as e:
         return _err(str(e), error_type="FileNotFoundError", hint="create_plan")
     except FileExistsError as e:

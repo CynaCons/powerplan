@@ -18,6 +18,7 @@ from .plan_model import (
     MajorSection,
     Plan,
     ProseBlock,
+    Subtask,
     Task,
 )
 
@@ -32,6 +33,12 @@ def write_node(node) -> str:
             return node.raw
         mark = "x" if node.done else " "
         return f"- [{mark}] {node.text}\n"
+
+    if isinstance(node, Subtask):
+        if node.raw:
+            return node.raw
+        mark = "x" if node.done else " "
+        return f"{node.indent}- [{mark}] {node.text}\n"
 
     if isinstance(node, BacklogItem):
         if node.raw:

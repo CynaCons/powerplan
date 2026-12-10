@@ -26,12 +26,28 @@ class ProseBlock:
 
 
 @dataclass
+class Subtask:
+    """An indented checkbox line directly under a task (``  - [ ]``).
+
+    Subtasks live in the iteration body (for byte-exact round-trip) and in
+    their parent task's ``subtasks`` list. They are not counted in
+    ``Iteration.tasks``, so task indexes and progress stay what they were.
+    """
+
+    text: str
+    done: bool
+    raw: str = ""
+    indent: str = "  "
+
+
+@dataclass
 class Task:
     """A checkbox task line: ``- [ ]`` / ``- [x]``."""
 
     text: str
     done: bool
     raw: str = ""  # original line including terminator, for round-trip
+    subtasks: List["Subtask"] = field(default_factory=list)
 
 
 @dataclass
@@ -51,8 +67,8 @@ class Iteration:
     goal: Optional[str] = None
     status: Optional[str] = None
     tasks: List[Task] = field(default_factory=list)
-    # Ordered body for round-trip (tasks + interleaved prose, including Goal lines)
-    body: List[Union[Task, ProseBlock]] = field(default_factory=list)
+    # Ordered body for round-trip (tasks, subtasks, interleaved prose, Goal lines)
+    body: List[Union[Task, Subtask, ProseBlock]] = field(default_factory=list)
     header_raw: str = ""
 
     @property
@@ -102,6 +118,16 @@ class Iteration:
                     "index": i,
                     "text": t.text,
                     "done": t.done,
+                    **(
+                        {
+                            "subtasks": [
+                                {"index": j, "text": s.text, "done": s.done}
+                                for j, s in enumerate(t.subtasks, start=1)
+                            ]
+                        }
+                        if t.subtasks
+                        else {}
+                    ),
                 }
                 for i, t in enumerate(self.tasks, start=1)
             ],
@@ -138,6 +164,21 @@ class Plan:
     title: str = ""
     blocks: List[PlanNode] = field(default_factory=list)
     path: Optional[Path] = None
+    #: First 16 hex digits of the SHA-256 of the file bytes this plan was read
+    #: from (or last written to). Writers pass it back as ``base_version``.
+    version: Optional[str] = None
+
+    @property
+    def agent(self) -> Optional[str]:
+        """The plan's ``**Agent:** name`` line (who runs it), if any."""
+        for block in self.blocks:
+            if not isinstance(block, ProseBlock):
+                break
+            for line in block.raw.splitlines():
+                hit = _RE_AGENT_LINE.match(line.strip())
+                if hit:
+                    return hit.group(1).strip() or None
+        return None
 
     def all_iterations(self) -> List[Iteration]:
         out: List[Iteration] = []
@@ -249,6 +290,12 @@ class Plan:
                         }
                     )
         return hits
+
+
+_RE_AGENT_LINE = re.compile(r"^\*\*Agent:\*\*\s*(.*)$", re.IGNORECASE)
+
+#: An agent name: letters, digits, dots, dashes and underscores; no spaces.
+AGENT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 
 
 def _norm_version(version: str) -> str:

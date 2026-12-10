@@ -21,6 +21,7 @@ from .plan_model import (
     MajorSection,
     Plan,
     ProseBlock,
+    Subtask,
     Task,
 )
 
@@ -45,6 +46,9 @@ _RE_BACKLOG = re.compile(
 
 # Checkbox tasks
 _RE_TASK = re.compile(r"^(-|\*)\s+\[([ xX])\]\s+(.*)$")
+
+# An indented checkbox directly under a task line is that task's subtask.
+_RE_SUBTASK = re.compile(r"^([ \t]+)(-|\*)\s+\[([ xX])\]\s+(.*)$")
 
 # Plain backlog bullets (no checkbox)
 _RE_BULLET = re.compile(r"^(-|\*)\s+(?!\[[ xX]\])(.*)$")
@@ -287,6 +291,27 @@ def parse_plan(text: str, path: Optional[Union[str, Path]] = None) -> Plan:
             attach_top_level_prose_line(line)
             continue
 
+        # --- subtasks: indented checkboxes right after a task or subtask ---
+        m_sub = _RE_SUBTASK.match(content)
+        if (
+            m_sub
+            and current_iteration is not None
+            and current_backlog is None
+            and not prose_buf
+            and current_iteration.body
+            and isinstance(current_iteration.body[-1], (Task, Subtask))
+            and current_iteration.tasks
+        ):
+            sub = Subtask(
+                text=m_sub.group(4),
+                done=m_sub.group(3).lower() == "x",
+                raw=line,
+                indent=m_sub.group(1),
+            )
+            current_iteration.tasks[-1].subtasks.append(sub)
+            current_iteration.body.append(sub)
+            continue
+
         # --- tasks (only inside an iteration; else prose for round-trip) ---
         m_task = _RE_TASK.match(content)
         if m_task and current_iteration is not None and current_backlog is None:
@@ -348,4 +373,15 @@ def parse_plan_file(path: Union[str, Path]) -> Plan:
         # Keep BOM as part of first prose? Rare. Strip for parse, fail round-trip
         # if BOM present — our fixtures have no BOM.
         text = text.lstrip("\ufeff")
-    return parse_plan(text, path=p)
+    plan = parse_plan(text, path=p)
+    plan.version = plan_version(data)
+    return plan
+
+
+def plan_version(data: Union[bytes, str]) -> str:
+    """A plan's version: the first 16 hex digits of the SHA-256 of its bytes."""
+    import hashlib
+
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    return hashlib.sha256(data).hexdigest()[:16]
