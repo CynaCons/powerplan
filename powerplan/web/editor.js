@@ -6,6 +6,10 @@
 
    PowerPlanEditor.mount(root, { transport, mode: 'standalone' | 'embedded' })
    transport: { state(), plan(id), version(id), edit(id, base, ops, tidy), open(path, agent), close(id) }
+
+   Optional, for a host that has an Agent Board (PowerScroll):
+   links(version) -> { [taskIndex 1-based]: { card, column, assignee } }   board chips on task rows
+   kickoff: { boards() -> [{ id, title }], run({ version, boardId }) -> { board, created, cards, spawn } }
 */
 (function () {
   'use strict';
@@ -94,6 +98,7 @@
       picker: false, pathTyped: '', runby: false, runTyped: '',
       queue: [], inflight: false, save: 'saved', savedAt: 0, err: '',
       undo: [], redo: [], typing: null, live: {}, toast: null, readOnlyAck: false, loading: true,
+      kick: null,
     };
     let flushTimer = null, toastTimer = null;
 
@@ -304,6 +309,13 @@
       }
       return h + '</span>';
     }
+    function kickBtnHtml() {
+      if (!opts.kickoff || !model().editable) return '';
+      const c = cur(), links = c && opts.links ? opts.links(c.version) || {} : {};
+      const n = Object.keys(links).length;
+      return (n ? '<span class="pp-linked" data-testid="pp-linked">' + esc(c.version) + ' on the board · ' + n + ' card' + (n === 1 ? '' : 's') + '</span>' : '') +
+        '<button class="pp-btn' + (n ? '' : ' pp-btn--pri') + ' pp-kick" data-kickoff>Kick off…</button>';
+    }
     function headHtml() {
       const m = model(), all = its(), rows = all.flatMap((i) => i.rows), ticked = rows.filter((r) => r.done).length;
       const tasks = all.reduce((a, i) => ({ done: a.done + i.done, total: a.total + i.total }), { done: 0, total: 0 });
@@ -311,7 +323,7 @@
       const ed = readOnly() ? 'false' : 'plaintext-only';
       return '<header class="pp-head"><div><div class="pp-eyebrow"><span>PowerPlan plan</span><span class="mono" title="' + esc(S.doc.path) + '">' + esc(S.doc.name) + '</span><span class="pp-live" title="Follows changes on disk">live</span>' +
         (readOnly() ? '<span class="pp-ro">read-only</span>' : '<span class="pp-save" data-save>' + saveText() + '</span>') + '</div>' +
-        '<div class="pp-titlerow"><h1 class="pp-title pp-ed" data-edit="plan_title" contenteditable="' + ed + '" spellcheck="false">' + esc(m.title || S.doc.name) + '</h1>' + runbyHtml() + '</div>' +
+        '<div class="pp-titlerow"><h1 class="pp-title pp-ed" data-edit="plan_title" contenteditable="' + ed + '" spellcheck="false">' + esc(m.title || S.doc.name) + '</h1>' + runbyHtml() + kickBtnHtml() + '</div>' +
         (m.goal ? '<div class="pp-eyebrow" style="font-size:13px;margin-top:2px">' + esc(strip(m.goal)) + '</div>' : '') + '</div>' +
         '<div class="pp-headr"><div class="pp-prog"><span>' + ticked + ' of ' + rows.length + ' boxes ticked<b>' + p + ' %</b></span>' + bar(p) + '</div>' +
         '<span class="pp-chip"><b>' + m.units.length + '</b> units</span><span class="pp-chip"><b>' + all.length + '</b> iterations</span><span class="pp-chip"><b>' + tasks.done + '/' + tasks.total + '</b> tasks</span><span class="pp-chip"><b>' + subs + '</b> subtasks</span></div></header>';
@@ -344,7 +356,11 @@
     function rowsHtml(it) {
       const ed = readOnly() ? 'false' : 'plaintext-only';
       let html = '<ul class="pp-rows">';
+      const links = (opts.links && opts.links(it.version)) || {};
+      let ti = 0;
       it.rows.forEach((r, i) => {
+        if (!r.depth) ti++;
+        const link = !r.depth ? links[ti] : null;
         let subCount = '';
         if (!r.depth) {
           let d = 0, n = 0; for (let j = i + 1; j < it.rows.length && it.rows[j].depth; j++) { n++; if (it.rows[j].done) d++; }
@@ -353,10 +369,56 @@
         const live = S.live[it.version + ':' + i];
         html += '<li class="pp-row' + (live ? ' is-live' : '') + '" data-it="' + esc(it.version) + '" data-row="' + i + '" data-depth="' + r.depth + '" data-done="' + r.done + '" data-need="' + needs(r) + '">' +
           '<button class="pp-box" tabindex="-1" role="checkbox" aria-checked="' + r.done + '" aria-label="' + (r.done ? 'Untick' : 'Tick') + '"></button><div class="pp-line"><div class="pp-text" contenteditable="' + ed + '" spellcheck="false">' + hl(r.text, S.q) + '</div>' +
-          '<span class="pp-tags">' + (needs(r) ? '<span class="pp-need">needs you</span>' : '') + (r.agent ? '<span class="pp-chipag">' + esc(r.agent) + '</span>' : '') + '</span></div>' +
+          '<span class="pp-tags">' + (needs(r) ? '<span class="pp-need">needs you</span>' : '') + (r.agent ? '<span class="pp-chipag">' + esc(r.agent) + '</span>' : '') + (link ? cardChip(link) : '') + '</span></div>' +
           '<span class="pp-sub">' + subCount + '</span></li>';
       });
       return html + '</ul>' + (readOnly() ? '' : '<div class="pp-add" data-add="' + esc(it.version) + '">Add a task</div>');
+    }
+    const COLS = { todo: 'To do', doing: 'Doing', waiting: 'Waiting on you', done: 'Done' };
+    function cardChip(l) {
+      return '<span class="pp-bc" data-col="' + esc(l.column) + '" title="Card #' + esc(l.card) + (l.board ? ' on ' + esc(l.board) : '') + '"><span class="mono">#' + esc(l.card) + '</span>' + (COLS[l.column] || esc(l.column)) + (l.assignee && l.column !== 'todo' ? ' · ' + esc(l.assignee) : '') + '</span>';
+    }
+    function kickColumn(r) { return r.done ? 'done' : needs(r) ? 'waiting' : 'todo'; }
+    function kickoffHtml() {
+      const k = S.kick, it = itBy(k.version) || cur();
+      if (!it) return '';
+      const links = (opts.links && opts.links(it.version)) || {};
+      const tasks = []; it.rows.forEach((r, i) => { if (!r.depth) { const subs = []; for (let j = i + 1; j < it.rows.length && it.rows[j].depth; j++) subs.push(it.rows[j]); tasks.push({ r, subs, n: tasks.length + 1 }); } });
+      const open = its().filter((x) => x.rows.length || x === it);
+      const fresh = tasks.filter((t) => !links[t.n]).length;
+      let body;
+      if (k.result) {
+        const res = k.result;
+        body = '<div class="pp-f"><label>Done</label><div><p style="margin:4px 0 8px">' + res.created + ' card' + (res.created === 1 ? '' : 's') + ' added to <b>' + esc(res.board || '') + '</b>' + (res.cards && res.cards.length > res.created ? ', ' + (res.cards.length - res.created) + ' already there' : '') + '.</p>' +
+          (res.spawn && res.spawn.length ? '<p class="pp-hint">Start agents on the To do cards from PowerSpawn (each worker takes over its card, and its task is ticked when it succeeds):</p><pre class="pp-code" data-copy>' + esc(res.spawn.join('\n')) + '</pre><button class="pp-btn" data-copyspawn>Copy</button>' : '') + '</div></div>';
+      } else {
+        body = '<div class="pp-f"><label>Iteration</label><div><select class="pp-selin" data-kickit>' + open.map((x) => '<option value="' + esc(x.version) + '"' + (x === it ? ' selected' : '') + '>' + esc(x.version + ' — ' + x.title + (itDone(x) ? ' (done)' : '')) + '</option>').join('') + '</select></div></div>' +
+          '<div class="pp-f"><label>Board</label><div>' + (k.boards == null ? '<span class="pp-hint">Loading boards…</span>' : '<select class="pp-selin" data-kickboard>' + k.boards.map((b) => '<option value="' + esc(b.id) + '"' + (b.id === k.boardId ? ' selected' : '') + '>' + esc(b.title) + '</option>').join('') + '<option value=""' + (!k.boardId ? ' selected' : '') + '>New board “' + esc(it.version + ' ' + it.title) + '”</option></select>') + '</div></div>' +
+          '<div class="pp-f"><label>Cards</label><div><ul class="pp-prev">' + tasks.map((t) => { const col = links[t.n] ? links[t.n].column : kickColumn(t.r); const who = needs(t.r) ? 'you' : (t.r.agent || model().agent || ''); return '<li><span class="pp-bc" data-col="' + col + '">' + (links[t.n] ? '#' + esc(links[t.n].card) + ' ' : '') + COLS[col] + '</span><span class="pp-prev__t">' + esc(t.r.text) + (t.subs.length ? ' <span class="pp-num">· checklist ' + t.subs.filter((y) => y.done).length + '/' + t.subs.length + '</span>' : '') + '</span>' + (who ? '<span class="pp-chipag">' + esc(who) + '</span>' : '<span></span>') + '</li>'; }).join('') + '</ul>' +
+          '<p class="pp-hint">Each task becomes one card labelled <code>' + esc(it.version) + '</code>' + (it.wp ? ', <code>' + esc(it.wp) + '</code>' : '') + ' and <code>plan</code>. Subtasks become its checklist. Ticked tasks go straight to Done, owner requests wait on you, and tasks already on the board are left as they are. When a card reaches Done, its task is ticked here.</p></div></div>';
+      }
+      return '<div class="pp-scrim" data-kickscrim><div class="pp-dlg" role="dialog" aria-label="Kick off"><div class="pp-dlg__h"><div><div class="pp-eyebrow">Kick off to the Agent Board</div><h2><span class="mono">' + esc(it.version) + '</span> ' + esc(it.title) + '</h2></div><button class="pp-x" data-kickclose aria-label="Close">×</button></div>' +
+        '<div class="pp-dlg__b">' + body + '</div><div class="pp-dlg__f">' + (k.error ? '<span class="pp-hint is-bad">' + esc(k.error) + '</span>' : '<span class="pp-hint"></span>') +
+        (k.result ? '<button class="pp-btn pp-btn--pri" data-kickclose>Done</button>' : '<button class="pp-btn" data-kickclose>Cancel</button><button class="pp-btn pp-btn--pri" data-kickgo' + (k.busy || k.boards == null ? ' disabled' : '') + '>' + (k.busy ? 'Kicking off…' : fresh ? 'Kick off ' + fresh + ' card' + (fresh === 1 ? '' : 's') : 'All tasks are on the board') + '</button>') + '</div></div></div>';
+    }
+    async function openKickoff() {
+      const c = cur();
+      S.kick = { version: c ? c.version : (its()[0] || {}).version, boards: null, boardId: '', busy: false };
+      render();
+      try {
+        const boards = await opts.kickoff.boards();
+        S.kick.boards = boards; S.kick.boardId = (boards[0] || {}).id || '';
+      } catch (e) { S.kick.boards = []; S.kick.error = String(e.message || e); }
+      render();
+    }
+    async function runKickoff() {
+      const k = S.kick; if (!k || k.busy) return;
+      await flushNow();
+      k.busy = true; k.error = ''; render();
+      try {
+        k.result = await opts.kickoff.run({ version: k.version, boardId: k.boardId });
+      } catch (e) { k.error = String(e.message || e); }
+      k.busy = false; render();
     }
     function cardHtml(it) {
       const open = openSet().has(it.version) || (S.q && shown(it));
@@ -393,7 +455,8 @@
       root.className = 'pp' + (S.rail ? '' : ' pp--railshut') + (opts.className ? ' ' + opts.className : '');
       root.dataset.readonly = String(!!(S.doc && readOnly()));
       root.innerHTML = '<div class="pp-shell">' + (S.mode === 'standalone' ? tabsHtml() : '') + '</div>' +
-        (S.doc ? headHtml() + toolHtml() + '<div class="pp-body">' + railHtml() + mainHtml() + '</div>' : emptyHtml());
+        (S.doc ? headHtml() + toolHtml() + '<div class="pp-body">' + railHtml() + mainHtml() + '</div>' : emptyHtml()) +
+        (S.kick && S.doc ? kickoffHtml() : '');
       const sc2 = root.querySelector('.pp-main'); if (sc2) sc2.scrollTop = top;
       if (qFocus) { const q = root.querySelector(qFocus); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
       if (focus) {
@@ -557,6 +620,12 @@
         }, 0);
       }
     });
+    root.addEventListener('change', (e) => {
+      const t = e.target;
+      if (!S.kick) return;
+      if (t.matches('[data-kickit]')) { S.kick.version = t.value; render(); }
+      if (t.matches('[data-kickboard]')) { S.kick.boardId = t.value; }
+    });
     root.addEventListener('input', (e) => {
       const t = e.target;
       if (t.matches('[data-q]')) { S.q = t.value; render(); return; }
@@ -584,6 +653,13 @@
     });
     root.addEventListener('click', async (e) => {
       const t = e.target;
+      if (S.kick) {
+        if (t.closest('[data-kickclose]') || t.matches('[data-kickscrim]')) { S.kick = null; render(); return; }
+        if (t.closest('[data-kickgo]')) { runKickoff(); return; }
+        if (t.closest('[data-copyspawn]')) { const pre = root.querySelector('[data-copy]'); if (pre && navigator.clipboard) navigator.clipboard.writeText(pre.textContent).then(() => toast('Copied.'), () => {}); return; }
+        return;
+      }
+      if (t.closest('[data-kickoff]')) { openKickoff(); return; }
       const box = t.closest('.pp-box'); if (box) { const c = rowCtx(box); if (c) doTick(c); return; }
       const cl = t.closest('[data-close]'); if (cl) { e.stopPropagation(); closeTab(cl.dataset.close); return; }
       const tab = t.closest('[data-tab]'); if (tab) { switchTab(tab.dataset.tab); return; }
@@ -610,7 +686,7 @@
       const t = e.target, mod = e.ctrlKey || e.metaKey;
       if (t.matches('[data-path]') && e.key === 'Enter') { e.preventDefault(); const v = S.pathTyped.trim(); const hit = S.recent.filter((r) => r.path.toLowerCase().includes(v.toLowerCase())); openPath(/[\\/]/.test(v) || hit.length !== 1 ? v : hit[0].path); return; }
       if (t.matches('.pp-runin')) { if (e.key === 'Enter') { const v = t.value.trim(); if (!v || AGENT_RE.test(v)) setAgent(v); } else if (e.key === 'Escape') { S.runby = false; render(); } return; }
-      if (e.key === 'Escape' && (S.picker || S.runby)) { S.picker = false; S.runby = false; render(); return; }
+      if (e.key === 'Escape' && (S.picker || S.runby || S.kick)) { S.picker = false; S.runby = false; S.kick = null; render(); return; }
       if (t.matches('[data-q]') && e.key === 'Escape') { S.q = ''; t.blur(); render(); return; }
       if (t.matches('[data-edit]')) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); if (e.key === 'Escape') { render(); return; } t.blur(); } return; }
       if (mod && !e.altKey && (e.key === 'z' || e.key === 'Z' || e.key === 'y') && !t.matches('input')) { e.preventDefault(); undo(e.key === 'y' || e.shiftKey); return; }
@@ -688,6 +764,10 @@
 
     return {
       state: S, render, flush: flushNow, open: openPath, switchTab,
+      /** Redraw (e.g. when board links changed) without losing the caret. */
+      refresh() { if (S.doc) render(keepCaret()); },
+      /** Re-read the plan now (the host wrote it, or switched files). */
+      reload() { return S.active ? loadDoc(S.active, true) : Promise.resolve(); },
       destroy() { clearInterval(t1); clearInterval(t2); document.removeEventListener('keydown', onDocKey); },
     };
   }
