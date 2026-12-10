@@ -143,13 +143,20 @@ def _row_index(units, op: dict, key: str = "row") -> int:
         i = int(op.get(key))
     except (TypeError, ValueError):
         raise ValueError(f"{key} must be an integer row number")
-    if i < 0 or i >= len(units):
-        raise ValueError(f"{key} {i} out of range (0..{len(units) - 1})")
     exp = op.get("expect")
     if exp is not None:
-        got = row_text(units[i][0]).strip()
-        if mut._strip_agent_tag(str(exp)).strip() != got:
-            raise ValueError(f"row {i} changed: plan has {got!r}, expected {str(exp)!r}")
+        want = mut._strip_agent_tag(str(exp)).strip()
+        if 0 <= i < len(units) and row_text(units[i][0]).strip() == want:
+            return i
+        # Someone else added or removed rows since the caller read the plan:
+        # follow the row to where it is now, when exactly one row matches.
+        hits = [j for j, (n, _) in enumerate(units) if row_text(n).strip() == want]
+        if len(hits) == 1:
+            return hits[0]
+        got = row_text(units[i][0]).strip() if 0 <= i < len(units) else None
+        raise ValueError(f"row {i} changed: plan has {got!r}, expected {str(exp)!r}")
+    if i < 0 or i >= len(units):
+        raise ValueError(f"{key} {i} out of range (0..{len(units) - 1})")
     return i
 
 
@@ -163,6 +170,8 @@ def _apply_row_op(it: Iteration, op: dict, default_agent: Optional[str]) -> dict
         depth = 1 if int(op.get("depth") or 0) else 0
         after = op.get("after")
         at = -1 if after is None else int(after)
+        if at >= 0 and op.get("after_expect") is not None:
+            at = _row_index(units, {"row": at, "expect": op["after_expect"]})
         if at < -1 or at >= len(units):
             raise ValueError(f"after {at} out of range (-1..{len(units) - 1})")
         if depth == 1 and at == -1:

@@ -45,10 +45,10 @@ _RE_BACKLOG = re.compile(
 )
 
 # Checkbox tasks
-_RE_TASK = re.compile(r"^(-|\*)\s+\[([ xX])\]\s+(.*)$")
+_RE_TASK = re.compile(r"^(-|\*)\s+\[([ xX])\](?:\s+(.*))?$")
 
 # An indented checkbox directly under a task line is that task's subtask.
-_RE_SUBTASK = re.compile(r"^([ \t]+)(-|\*)\s+\[([ xX])\]\s+(.*)$")
+_RE_SUBTASK = re.compile(r"^([ \t]+)(-|\*)\s+\[([ xX])\](?:\s+(.*))?$")
 
 # Plain backlog bullets (no checkbox)
 _RE_BULLET = re.compile(r"^(-|\*)\s+(?!\[[ xX]\])(.*)$")
@@ -303,7 +303,7 @@ def parse_plan(text: str, path: Optional[Union[str, Path]] = None) -> Plan:
             and current_iteration.tasks
         ):
             sub = Subtask(
-                text=m_sub.group(4),
+                text=m_sub.group(4) or "",
                 done=m_sub.group(3).lower() == "x",
                 raw=line,
                 indent=m_sub.group(1),
@@ -317,7 +317,7 @@ def parse_plan(text: str, path: Optional[Union[str, Path]] = None) -> Plan:
         if m_task and current_iteration is not None and current_backlog is None:
             flush_prose()
             done = m_task.group(2).lower() == "x"
-            raw_text = m_task.group(3)
+            raw_text = m_task.group(3) or ""
             task = Task(text=raw_text, done=done, raw=line)
             current_iteration.tasks.append(task)
             current_iteration.body.append(task)
@@ -337,7 +337,7 @@ def parse_plan(text: str, path: Optional[Union[str, Path]] = None) -> Plan:
             if m_btask:
                 flush_prose()
                 # checkbox under backlog still a backlog item for tools
-                item_text = m_btask.group(3).strip()
+                item_text = (m_btask.group(3) or "").strip()
                 current_backlog.items.append(
                     BacklogItem(text=item_text, raw=line)
                 )
