@@ -266,6 +266,20 @@ heavy deps.
 - [x] Version bump 0.12.0, CHANGELOG, INSTRUCTIONS [agent: claude-opus-5-5]
 - [ ] Merge to main, tag v0.12.0, dispatch Publish (PyPI + MCP Registry), verify [agent: claude-opus-5-5]
 
+## v0.13 — The PowerPlan editor
+> Edit plans in place in the browser, live with agents, in PowerScroll's ink look.
+
+### v0.13.0 — powerplan web: in-place editor, tabs, open_plan (ACTIVE)
+**Goal:** A browser editor that writes only through powerplan, merges concurrent agent writes, and that agents can open plans in.
+- [x] web.py: loopback server, Host/token/Origin/content-type checks, tabs, recent plans, tidy check [agent: claude-opus-5-5]
+- [x] editor.js: in-place editing keys, undo/redo, paste, run-by, picker, live follow, 409 retry [agent: claude-opus-5-5]
+- [x] editor.css: ink tokens from the owner's checklist-viewer spec, light and dark [agent: claude-opus-5-5]
+- [x] open_plan MCP tool and ~/.powerplan/web.json registry [agent: claude-opus-5-5]
+- [x] Row ops follow rows by expect text; empty checkbox lines parse as tasks [agent: claude-opus-5-5]
+- [x] tests/test_web.py and a Playwright drive of the real editor [agent: claude-opus-5-5]
+- [x] docs/WEB.md, README, CHANGELOG, version 0.13.0 [agent: claude-opus-5-5]
+- [ ] Merge to main, publish (PyPI + MCP Registry), verify [agent: claude-opus-5-5]
+
 ## Backlog
 - Move **Current Status** to top of managed template (powernote convention)
 - Backlog item CRUD: `update_backlog_item` / `remove_backlog_item` (iteration tasks got this in v0.5.1; backlog entries are still append-only)

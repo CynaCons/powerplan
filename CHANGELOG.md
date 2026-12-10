@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.13.0 — 2026-12-10
+
+The PowerPlan editor.
+
+- **`powerplan web`** (also `uvx powerplan-mcp web`, `python -m powerplan web`)
+  opens the PowerPlan editor in the browser, in PowerScroll's ink look, light
+  and dark. Plans are edited in place: type in a row, Enter splits, Tab and
+  Shift+Tab make subtasks, Backspace joins or deletes, Alt+↑/↓ moves (a task
+  with its subtasks), Ctrl+Enter ticks, Ctrl+Z undoes. Titles and goals are
+  edited in place, multi-line paste makes rows, and empty rows never reach the
+  file. Search, All/Open/Done, a collapsible Units rail and iteration cards
+  follow the owner's checklist-viewer spec.
+- Every change goes through `edit_rows` with the version the page last saw.
+  A concurrent write gets 409; the page retries once and each op finds its row
+  by the text it had (`expect`, `after_expect`), so an agent's write and yours
+  both land. The page follows the file and highlights rows others changed.
+- A hand-written plan that the first write would reformat opens read-only
+  until you choose **Tidy and save**. Files without iterations are read-only.
+- Tabs for several plans, a recent-plans picker that also takes a pasted path,
+  and **Run by** for the plan's `**Agent:**` line.
+- **`open_plan(plan_path, agent)`** MCP tool: opens the plan in the running
+  editor as a tab labelled with the agent (starting the editor if needed).
+- Safety: 127.0.0.1 only, Host check, per-run token, JSON-only writes with an
+  Origin check, strict CSP, Markdown files only. See [docs/WEB.md](docs/WEB.md).
+- Parser: an empty checkbox line (`- [ ]`) is still a task. Row ops given an
+  `expect` that no longer matches follow the row when exactly one row has that
+  text. `edit_rows` takes a top-level `version` for ops that give none.
+- 34 tools.
+
 ## 0.12.0 — 2026-12-10
 
 Safe concurrent writes, subtasks, the plan's agent, editor operations.
