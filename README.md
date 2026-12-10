@@ -49,7 +49,7 @@ uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp web
 claude mcp add --scope user powerplan -- uvx powerplan-mcp
 ```
 
-> PyPI serves powerplan-mcp 0.11.0 until 0.12/0.13 are published: the MCP tools work
+> PyPI serves powerplan-mcp 0.11.0 until 0.12–0.14 are published: the MCP tools work
 > from it, but the editor, subtasks and safe concurrent writes need the GitHub version
 > (`uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp`). No plan yet? Ask your agent to call `create_plan`.
 
@@ -101,7 +101,7 @@ works on its own; together they cover plan, work and talk.
 | Tool | With PowerPlan |
 |---|---|
 | [PowerSpawn](https://github.com/CynaCons/PowerSpawn) | `kickoff_plan(plan=…)` turns an iteration's tasks into board cards and hands back one ready `spawn_*` per card; each worker ticks its task here when it succeeds. `sync_plan` keeps both in step. |
-| [PowerScroll](https://github.com/CynaCons/PowerScroll) | A plan page draws your `PLAN.md` beside the notebook's Agent Board. |
+| [PowerScroll](https://github.com/CynaCons/PowerScroll) | A plan page edits your `PLAN.md` in place beside the notebook's Agent Board. Each task shows its card's column, and **Kick off…** puts an iteration on the board. |
 | [PowerBoard](https://github.com/CynaCons/PowerBoard) | The same Agent Board as one standalone HTML file. |
 | [PowerChannel](https://github.com/CynaCons/PowerChannel) | Agents discuss the work on named channels. |
 | [PowerRoadmap](https://github.com/CynaCons/powerroadmap) | Present the plan as a calendar-true Gantt chart. |
