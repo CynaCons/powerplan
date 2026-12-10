@@ -26,17 +26,100 @@ from .plan_model import (
     Iteration,
     MajorSection,
     Plan,
+    AGENT_NAME_RE,
     ProseBlock,
+    Subtask,
     Task,
     _norm_version,
 )
-from .plan_parser import parse_plan_file
+import contextlib
+import os
+import sys
+import time
+
+from .plan_parser import parse_plan, parse_plan_file, plan_version
 from .plan_writer import write_node, write_plan, write_plan_file
 
 # Powernote / managed format uses em dash with spaces
 _EM = "—"
 
 _file_lock = threading.RLock()
+
+#: How long a writer waits for another process's write before giving up.
+LOCK_TIMEOUT_S = 10.0
+
+
+class StaleVersionError(ValueError):
+    """The file changed since the caller read it: nothing was written.
+
+    Carries the file's current version and text so the caller can show it,
+    or re-apply its change on top and retry.
+    """
+
+    def __init__(self, base_version: str, current_version: str, current_text: str):
+        super().__init__(
+            f"plan changed since version {base_version}: it is now {current_version}. "
+            "Nothing was written; re-read the plan and apply the change again."
+        )
+        self.base_version = base_version
+        self.current_version = current_version
+        self.current_text = current_text
+
+
+@contextlib.contextmanager
+def plan_file_lock(path: Union[str, Path], timeout: float = LOCK_TIMEOUT_S):
+    """Hold an exclusive lock on ``path`` across processes (and threads).
+
+    Every powerplan writer (MCP servers, ``powerplan web``, scripts) takes it
+    from the read to the ``os.replace``, so two writers can never interleave
+    and silently drop each other's change. The lock is a small file in the
+    system temp folder named after the plan's absolute path, so nothing is
+    added next to the plan itself.
+    """
+    import hashlib
+    import tempfile
+
+    target = Path(path)
+    key = hashlib.sha256(str(target.resolve()).encode("utf-8")).hexdigest()[:24]
+    lock_dir = Path(tempfile.gettempdir()) / "powerplan-locks"
+    lock_dir.mkdir(exist_ok=True)
+    lock_path = lock_dir / f"{key}.lock"
+    with _file_lock:
+        fh = open(lock_path, "a+b")
+        try:
+            deadline = time.monotonic() + timeout
+            while True:
+                try:
+                    if sys.platform == "win32":
+                        import msvcrt
+
+                        fh.seek(0)
+                        msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+
+                        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.monotonic() > deadline:
+                        raise TimeoutError(
+                            f"{target.name} is being written by another process; try again"
+                        )
+                    time.sleep(0.01)
+            try:
+                yield
+            finally:
+                if sys.platform == "win32":
+                    import msvcrt
+
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        finally:
+            fh.close()
 _BATCH_CAP = 100
 
 
@@ -53,6 +136,37 @@ def _nl(text: str) -> str:
     if not text.endswith("\n"):
         text += "\n"
     return text
+
+
+def _single_line(text: str, what: str = "text") -> str:
+    """Refuse text that would break a checkbox line into several lines."""
+    if "\n" in text or "\r" in text:
+        raise ValueError(f"{what} must be a single line (no line breaks)")
+    return text
+
+
+def _eol(raw: str) -> str:
+    """The line terminator a raw line already uses (CRLF stays CRLF)."""
+    return "\r\n" if raw.endswith("\r\n") else "\n"
+
+
+def _with_eol(line: str, raw: str) -> str:
+    """``line`` (ending in \\n) re-terminated the way ``raw`` was."""
+    return line[:-1] + _eol(raw) if raw and line.endswith("\n") else line
+
+
+def check_agent_name(agent: Optional[str]) -> Optional[str]:
+    """Validate an agent name: letters, digits, dots, dashes; no spaces."""
+    if agent is None:
+        return None
+    name = str(agent).strip()
+    if not name:
+        return None
+    if not AGENT_NAME_RE.match(name):
+        raise ValueError(
+            f"agent name {agent!r} is not valid: use letters, digits, dots and dashes, no spaces"
+        )
+    return name
 
 
 def _agent_suffix(agent: Optional[str]) -> str:
@@ -410,6 +524,7 @@ def add_task(
     it = plan.find_iteration(version)
     if it is None:
         raise ValueError(f"Iteration not found: {version}")
+    _single_line(str(text))
     raw = format_task_line(text, done=done, agent=agent)
     task = Task(text=_strip_agent_tag(text) + _agent_suffix(agent).lstrip(), done=done, raw=raw)
     # Task.text for matching should be without forcing agent into search oddly —
@@ -473,7 +588,9 @@ def _task_insert_index(it: Iteration) -> int:
     iteration's body, and appending past them buries one blank line per call.
     """
     for i in range(len(it.body) - 1, -1, -1):
-        if isinstance(it.body[i], Task):
+        # A task's subtasks belong to it: a new task goes after them, never
+        # between a task and its subtasks (which would re-parent them).
+        if isinstance(it.body[i], (Task, Subtask)):
             return i + 1
     return _trailing_blank_run(it.body)
 
@@ -660,34 +777,36 @@ def _existing_agent(text: str) -> Optional[str]:
 
 
 def _drop_task(it: Iteration, target: Task) -> None:
-    """Remove by identity — equal-valued tasks must not be confused."""
+    """Remove by identity — equal-valued tasks must not be confused.
+
+    The task's subtasks go with it, so they never end up under the task above.
+    """
+    gone = {id(target), *(id(x) for x in target.subtasks)}
     it.tasks = [t for t in it.tasks if t is not target]
-    it.body = [n for n in it.body if n is not target]
+    it.body = [n for n in it.body if id(n) not in gone]
 
 
 def _rewrite_task(t: Task, *, text: str, agent: Optional[str]) -> Task:
     new_text = "" if text is None else str(text)
     if not new_text.strip():
         raise ValueError("text must be a non-empty string")
+    _single_line(new_text)
     base = _strip_agent_tag(new_text)
     tag = agent if agent is not None else _existing_agent(t.text)
     t.text = base + _agent_suffix(tag)
-    t.raw = format_task_line(base, done=t.done, agent=tag)
+    t.raw = _with_eol(format_task_line(base, done=t.done, agent=tag), t.raw)
     return t
 
 
 def _set_task_done(t: Task, done: bool, agent: Optional[str]) -> Task:
+    """Tick or untick. Without a new ``agent`` the line keeps the tag it had."""
+    if t.done == done and not agent:
+        return t
     t.done = done
     base = _strip_agent_tag(t.text)
-    if done:
-        if agent:
-            t.text = base + _agent_suffix(agent)
-        else:
-            t.text = base
-        t.raw = format_task_line(base, done=True, agent=agent)
-    else:
-        t.text = base + (_agent_suffix(agent) if agent else "")
-        t.raw = format_task_line(base, done=False, agent=agent)
+    tag = agent if agent else _existing_agent(t.text)
+    t.text = base + _agent_suffix(tag)
+    t.raw = _with_eol(format_task_line(base, done=done, agent=tag), t.raw)
     return t
 
 
@@ -832,6 +951,253 @@ def reopen_task(
     return [(orig, _set_task_done(t, False, agent)) for orig, t in pairs]
 
 
+# ---------------------------------------------------------------------------
+# Subtasks: indented checkboxes under a task (``  - [ ] …``).
+# Addressed by their task (same addressing as the task tools) plus a 1-based
+# ``subtask`` index, or ``subtask_text`` (exact, else unique substring).
+# ---------------------------------------------------------------------------
+
+
+def format_subtask_line(
+    text: str, done: bool = False, agent: Optional[str] = None, indent: str = "  "
+) -> str:
+    return indent + format_task_line(text, done=done, agent=agent)
+
+
+def _resolve_subtask(
+    t: Task, *, subtask: Optional[int] = None, subtask_text: Optional[str] = None
+) -> Subtask:
+    if (subtask is None) == (subtask_text is None or not str(subtask_text).strip()):
+        raise ValueError("Pass exactly one of subtask (1-based index) or subtask_text")
+    if not t.subtasks:
+        raise ValueError(f"Task {_strip_agent_tag(t.text)!r} has no subtasks")
+    if subtask is not None:
+        try:
+            n = int(subtask)
+        except (TypeError, ValueError):
+            raise ValueError(f"subtask must be an integer, got {subtask!r}")
+        if n < 1 or n > len(t.subtasks):
+            raise ValueError(f"subtask {n} out of range (1..{len(t.subtasks)})")
+        return t.subtasks[n - 1]
+    q = str(subtask_text).lower().strip()
+    exact = [x for x in t.subtasks if _strip_agent_tag(x.text).lower().strip() == q]
+    if len(exact) == 1:
+        return exact[0]
+    hits = [x for x in t.subtasks if q in x.text.lower()]
+    if len(hits) == 1:
+        return hits[0]
+    if not hits:
+        raise ValueError(f"No subtask matching {subtask_text!r}")
+    raise ValueError(f"Ambiguous subtask {subtask_text!r}")
+
+
+def _subtask_indent(t: Task) -> str:
+    return t.subtasks[0].indent if t.subtasks else "  "
+
+
+def add_subtask(
+    plan: Plan,
+    version: str,
+    text: str,
+    *,
+    task: Optional[str] = None,
+    index: Optional[int] = None,
+    expect: Optional[str] = None,
+    done: bool = False,
+    agent: Optional[str] = None,
+    position: Optional[int] = None,
+) -> tuple[Task, Subtask]:
+    """Add a subtask under one task (at the end, or before 1-based ``position``)."""
+    it = _iteration_or_raise(plan, version)
+    if text is None or not str(text).strip():
+        raise ValueError("text must be a non-empty string")
+    _single_line(str(text))
+    parent = _resolve_task(it, task=task, index=index, expect=expect)
+    indent = _subtask_indent(parent)
+    raw = _with_eol(format_subtask_line(str(text), done=done, agent=agent, indent=indent), parent.raw)
+    sub = Subtask(text=_strip_agent_tag(str(text)) + _agent_suffix(agent), done=done, raw=raw, indent=indent)
+    subs = parent.subtasks
+    if position is not None and 1 <= int(position) <= len(subs):
+        anchor = subs[int(position) - 1]
+        at = next(i for i, n in enumerate(it.body) if n is anchor)
+        subs.insert(int(position) - 1, sub)
+    else:
+        last = subs[-1] if subs else parent
+        at = next(i for i, n in enumerate(it.body) if n is last) + 1
+        subs.append(sub)
+    it.body.insert(at, sub)
+    return parent, sub
+
+
+def _set_subtask_done(x: Subtask, done: bool, agent: Optional[str]) -> Subtask:
+    if x.done == done and not agent:
+        return x
+    x.done = done
+    base = _strip_agent_tag(x.text)
+    tag = agent if agent else _existing_agent(x.text)
+    x.text = base + _agent_suffix(tag)
+    x.raw = _with_eol(format_subtask_line(base, done=done, agent=tag, indent=x.indent), x.raw)
+    return x
+
+
+def set_subtask_done(
+    plan: Plan,
+    version: str,
+    done: bool,
+    *,
+    task: Optional[str] = None,
+    index: Optional[int] = None,
+    subtask: Optional[int] = None,
+    subtask_text: Optional[str] = None,
+    agent: Optional[str] = None,
+) -> tuple[Task, Subtask]:
+    it = _iteration_or_raise(plan, version)
+    parent = _resolve_task(it, task=task, index=index)
+    x = _resolve_subtask(parent, subtask=subtask, subtask_text=subtask_text)
+    return parent, _set_subtask_done(x, done, agent)
+
+
+def update_subtask(
+    plan: Plan,
+    version: str,
+    text: str,
+    *,
+    task: Optional[str] = None,
+    index: Optional[int] = None,
+    subtask: Optional[int] = None,
+    subtask_text: Optional[str] = None,
+    agent: Optional[str] = None,
+) -> tuple[Task, Subtask]:
+    it = _iteration_or_raise(plan, version)
+    if text is None or not str(text).strip():
+        raise ValueError("text must be a non-empty string")
+    _single_line(str(text))
+    parent = _resolve_task(it, task=task, index=index)
+    x = _resolve_subtask(parent, subtask=subtask, subtask_text=subtask_text)
+    base = _strip_agent_tag(str(text))
+    tag = agent if agent is not None else _existing_agent(x.text)
+    x.text = base + _agent_suffix(tag)
+    x.raw = _with_eol(format_subtask_line(base, done=x.done, agent=tag, indent=x.indent), x.raw)
+    return parent, x
+
+
+def remove_subtask(
+    plan: Plan,
+    version: str,
+    *,
+    task: Optional[str] = None,
+    index: Optional[int] = None,
+    subtask: Optional[int] = None,
+    subtask_text: Optional[str] = None,
+) -> tuple[Task, Subtask]:
+    it = _iteration_or_raise(plan, version)
+    parent = _resolve_task(it, task=task, index=index)
+    x = _resolve_subtask(parent, subtask=subtask, subtask_text=subtask_text)
+    parent.subtasks = [y for y in parent.subtasks if y is not x]
+    it.body = [n for n in it.body if n is not x]
+    return parent, x
+
+
+# ---------------------------------------------------------------------------
+# Titles and the plan's agent (``**Agent:** name``, who runs the plan)
+# ---------------------------------------------------------------------------
+
+
+def set_iteration_title(plan: Plan, version: str, title: str) -> Iteration:
+    it = _iteration_or_raise(plan, version)
+    title = _single_line(str(title or "").strip(), "title")
+    if not title:
+        raise ValueError("title must be a non-empty string")
+    it.title = title
+    raw = it.header_raw
+    m = re.match(r"^(#{2,4}\s+v?[\d.]+\s*[-—–]\s*)(.*?)(\s*\([^()]*\))?(\s*)$", raw.rstrip("\r\n")) if raw else None
+    if m:
+        status = m.group(3) or ""
+        it.header_raw = m.group(1) + title + status + _eol(raw)
+    else:
+        it.header_raw = format_iteration_header(it.version, title, it.status)
+    return it
+
+
+def set_major_title(plan: Plan, version: str, title: str) -> MajorSection:
+    title = _single_line(str(title or "").strip(), "title")
+    if not title:
+        raise ValueError("title must be a non-empty string")
+    key = _norm_version(version)
+    for b in plan.blocks:
+        if isinstance(b, MajorSection) and _norm_version(b.version) == key:
+            raw = b.header_raw
+            m = re.match(r"^(##\s+v?[\d.]+\s*[-—–]\s*)(.*?)(\s*)$", raw.rstrip("\r\n")) if raw else None
+            b.title = title
+            b.header_raw = (m.group(1) + title + _eol(raw)) if m else format_major_header(b.version, title)
+            return b
+    raise ValueError(f"Major not found: {version}")
+
+
+def _preamble(plan: Plan) -> List[ProseBlock]:
+    out: List[ProseBlock] = []
+    for b in plan.blocks:
+        if not isinstance(b, ProseBlock):
+            break
+        out.append(b)
+    return out
+
+
+def set_plan_title(plan: Plan, title: str) -> Plan:
+    title = _single_line(str(title or "").strip(), "title")
+    if not title:
+        raise ValueError("title must be a non-empty string")
+    for b in _preamble(plan):
+        lines = b.raw.splitlines(keepends=True)
+        for i, line in enumerate(lines):
+            if line.startswith("# "):
+                lines[i] = "# " + title + _eol(line)
+                b.raw = "".join(lines)
+                plan.title = title
+                return plan
+    nl = _doc_newline(plan)
+    plan.blocks.insert(0, ProseBlock(raw=f"# {title}{nl}{nl}"))
+    plan.title = title
+    return plan
+
+
+def set_plan_agent(plan: Plan, agent: Optional[str]) -> Plan:
+    """Set (or with an empty name, remove) the ``**Agent:** name`` line.
+
+    It sits in the preamble, right after the ``**Goal:**`` line when there is
+    one, else right after the title.
+    """
+    name = check_agent_name(agent)
+    pre = _preamble(plan)
+    nl = _doc_newline(plan)
+    for b in pre:
+        lines = b.raw.splitlines(keepends=True)
+        for i, line in enumerate(lines):
+            if re.match(r"^\*\*Agent:\*\*", line.strip(), re.IGNORECASE):
+                if name:
+                    lines[i] = f"**Agent:** {name}{_eol(line)}"
+                else:
+                    del lines[i]
+                b.raw = "".join(lines)
+                return plan
+    if not name:
+        return plan
+    new_line = f"**Agent:** {name}{nl}"
+    for anchor in (r"^\*\*Goal:\*\*", r"^# "):
+        for b in pre:
+            lines = b.raw.splitlines(keepends=True)
+            for i, line in enumerate(lines):
+                if re.match(anchor, line):
+                    if anchor == r"^# ":
+                        lines.insert(i + 1, nl + new_line)
+                    else:
+                        lines.insert(i + 1, new_line)
+                    b.raw = "".join(lines)
+                    return plan
+    plan.blocks.insert(0, ProseBlock(raw=new_line + nl))
+    return plan
+
+
 def add_iteration_prose(plan: Plan, version: str, text: str) -> None:
     it = plan.find_iteration(version)
     if it is None:
@@ -924,9 +1290,15 @@ def mutate_and_save(
     *,
     allow_create: bool = False,
     dry_run: bool = False,
+    base_version: Optional[str] = None,
 ) -> Plan:
     """
-    Load → mutator(plan) → save under file lock.
+    Load → mutator(plan) → save under a lock that holds across processes.
+
+    With ``base_version`` (from a previous read) the write only happens if the
+    file is still at that version; otherwise :class:`StaleVersionError` is
+    raised and nothing is written. The returned plan's ``version`` is the
+    version of the bytes now on disk.
 
     If the file is missing and ``allow_create`` is False, raise FileNotFoundError
     (callers should use create_plan). When True, start from empty_plan().
@@ -937,9 +1309,18 @@ def mutate_and_save(
     an honest pre-flight rather than a weaker check.
     """
     path = Path(plan_path)
-    with _file_lock:
+    lock = plan_file_lock(path)
+    with _file_lock, lock:
         if path.is_file():
-            plan = parse_plan_file(path)
+            data = path.read_bytes()
+            current = plan_version(data)
+            if base_version and str(base_version).strip() and str(base_version).strip() != current:
+                raise StaleVersionError(str(base_version).strip(), current, data.decode("utf-8"))
+            text = data.decode("utf-8")
+            if text.startswith("\ufeff"):
+                text = text.lstrip("\ufeff")
+            plan = parse_plan(text, path=path)
+            plan.version = current
         elif allow_create:
             plan = empty_plan()
             plan.path = path
@@ -951,6 +1332,7 @@ def mutate_and_save(
         normalize_plan(plan)
         if not dry_run:
             write_plan_file(plan, path)
+            plan.version = plan_version(write_plan(plan))
         return plan
 
 
@@ -1293,6 +1675,70 @@ def _spec_table() -> "dict[str, _OpSpec]":
             },
             frozenset(), _ADDR_KEYS | frozenset({"reason", "agent"}),
             _V_ADDRESSES, True,
+        ),
+        "add_subtask": _OpSpec(
+            lambda p, v, a: (
+                add_subtask(
+                    p, v, a["text"], task=a.get("task"), index=a.get("index"),
+                    expect=a.get("expect"), done=bool(a.get("done", False)),
+                    agent=a.get("agent"), position=a.get("position"),
+                ),
+                {"version": v, "count": 1},
+            )[1],
+            frozenset({"text"}),
+            frozenset({"task", "index", "expect", "done", "agent", "position"}),
+            _V_ADDRESSES, True,
+        ),
+        "complete_subtask": _OpSpec(
+            lambda p, v, a: (
+                set_subtask_done(
+                    p, v, True, task=a.get("task"), index=a.get("index"),
+                    subtask=a.get("subtask"), subtask_text=a.get("subtask_text"),
+                    agent=a.get("agent"),
+                ),
+                {"version": v, "count": 1},
+            )[1],
+            frozenset(), frozenset({"task", "index", "subtask", "subtask_text", "agent"}),
+            _V_ADDRESSES, True,
+        ),
+        "reopen_subtask": _OpSpec(
+            lambda p, v, a: (
+                set_subtask_done(
+                    p, v, False, task=a.get("task"), index=a.get("index"),
+                    subtask=a.get("subtask"), subtask_text=a.get("subtask_text"),
+                    agent=a.get("agent"),
+                ),
+                {"version": v, "count": 1},
+            )[1],
+            frozenset(), frozenset({"task", "index", "subtask", "subtask_text", "agent"}),
+            _V_ADDRESSES, True,
+        ),
+        "update_subtask": _OpSpec(
+            lambda p, v, a: (
+                update_subtask(
+                    p, v, a["text"], task=a.get("task"), index=a.get("index"),
+                    subtask=a.get("subtask"), subtask_text=a.get("subtask_text"),
+                    agent=a.get("agent"),
+                ),
+                {"version": v, "count": 1},
+            )[1],
+            frozenset({"text"}), frozenset({"task", "index", "subtask", "subtask_text", "agent"}),
+            _V_ADDRESSES, False,
+        ),
+        "remove_subtask": _OpSpec(
+            lambda p, v, a: (
+                remove_subtask(
+                    p, v, task=a.get("task"), index=a.get("index"),
+                    subtask=a.get("subtask"), subtask_text=a.get("subtask_text"),
+                ),
+                {"version": v, "count": 1},
+            )[1],
+            frozenset(), frozenset({"task", "index", "subtask", "subtask_text"}),
+            _V_ADDRESSES, False,
+        ),
+        "set_plan_agent": _OpSpec(
+            lambda p, v, a: (set_plan_agent(p, a.get("name")), {})[1],
+            frozenset(), frozenset({"name"}), _V_NONE, False,
         ),
         "add_to_backlog": _OpSpec(
             _op_add_to_backlog,

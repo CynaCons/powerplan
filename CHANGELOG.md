@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.12.0 — 2026-12-10
+
+Safe concurrent writes, subtasks, the plan's agent, editor operations.
+
+- **No lost updates.** Every write takes a cross-process lock (fcntl / msvcrt,
+  in the temp dir, so nothing appears next to `PLAN.md`) around read → mutate →
+  write. Every successful result carries **`plan_version`** (first 16 hex of
+  the file's sha256). Pass it back as **`base_version`** on any mutating tool:
+  if the file changed in between, the write is refused with
+  `error_type: "StaleVersion"` and the `current_version`, and nothing is
+  written. Without `base_version` writes behave as before.
+- **Subtasks.** An indented checkbox right under a task is now that task's
+  subtask, round-tripped byte-exact. New tools `add_subtask`,
+  `complete_subtask`, `reopen_subtask`, `update_subtask`, `remove_subtask`
+  (address by `version` + `task`/`index`, then `subtask` (1-based) or
+  `subtask_text`). Subtasks do not count towards an iteration's done/total.
+- **The plan's agent.** `**Agent:** name` under the plan goal names the agent
+  that runs the plan (letters, digits, dots, dashes, underscores; up to 64).
+  `set_plan_agent(name)` writes it; an empty name removes it.
+- **Editor support.** `get_plan` returns the plan as JSON (title, goal, agent,
+  version, current iteration, units → iterations → rows with depth, done and
+  agent tag). `edit_rows(ops, version?)` applies editor operations on an
+  iteration's flat rows in one all-or-nothing write: `tick`, `text`, `insert`,
+  `delete`, `indent`, `outdent`, `move`, plus `goal`, `iteration_title`,
+  `major_title`, `plan_title`, `plan_agent`.
+- Fixes: `add_task` no longer puts the new task between the last task and its
+  subtasks; ticking, reopening or rewriting a task keeps its `[agent: x]` tag
+  and its CRLF line ending; multi-line task text is refused instead of
+  breaking the structure; removing a task removes its subtasks.
+- 33 tools.
+
 ## 0.11.0 — 2026-11-23
 
 Bulk operations.

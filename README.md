@@ -16,7 +16,7 @@ mcp-name: io.github.CynaCons/powerplan
 | **MCP server name** | `powerplan` |
 | **PyPI** | [`powerplan-mcp`](https://pypi.org/project/powerplan-mcp/) (`powerplan` is a different, unrelated package) |
 | **Registry** | `io.github.CynaCons/powerplan` |
-| **Status** | v0.11.0 — bulk operations ([PLAN.md](PLAN.md)) |
+| **Status** | v0.12.0 — safe concurrent writes, subtasks, plan agent ([PLAN.md](PLAN.md)) |
 | **Site** | [GitHub Pages](https://cynacons.github.io/powerplan/) |
 | **Pairs with** | [PowerSpawn](https://github.com/CynaCons/PowerSpawn) (optional) |
 
@@ -140,9 +140,18 @@ without proof, and multi-agent swarms step on each other. powerplan is the
 | `complete_task` / `reopen_task` / `remove_task` / `defer_task` | One or many (`indexes` / `tasks`); optional `[agent: id]` |
 | `start_iteration` / `close_iteration` | ACTIVE/current vs COMPLETE lifecycle |
 | `apply_ops` | **Bulk** — several different mutations in one atomic write; nothing is written if any op fails. `dry_run` to pre-flight. See [docs/BULK.md](docs/BULK.md) |
+| `add_subtask` / `complete_subtask` / `reopen_subtask` / `update_subtask` / `remove_subtask` | Subtasks: indented checkboxes under one task |
+| `set_plan_agent` | Write `**Agent:** name` under the plan goal: the agent that runs this plan |
+| `get_plan` / `edit_rows` | Whole plan as JSON, and editor row ops (tick, text, insert, delete, indent, outdent, move, titles) in one write |
 | `check_plan` | Structure lint |
 | `show_current_iteration` | **Turn closer** — status view (status, progress count, goal, tasks) to paste at the end of every major turn |
 | `show_plan` | Compact human skim (not a full dump) |
+
+**Concurrent writers.** Every write result carries `plan_version`. Send it back
+as `base_version` on your next write: if the editor or another agent changed
+`PLAN.md` in between, the write is refused with `StaleVersion` (and the current
+version) instead of overwriting their change. Writes are serialised across
+processes by a lock.
 
 ---
 
