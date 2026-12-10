@@ -1,13 +1,116 @@
 <!-- mcp-name: io.github.CynaCons/powerplan -->
 
-# powerplan
+# PowerPlan
 
-**PLAN.md as the operational backbone of agentic development.**
+**Your `PLAN.md`, as an editor for you and an MCP API for your agents.**
 
-`powerplan` is an [MCP](https://modelcontextprotocol.io) server that gives
-coordinators and worker agents a human-language API over your project’s
-`PLAN.md`: show progress, create iterations, complete tasks, keep the header
-truthful — without freeform file thrash.
+[Site](https://cynacons.github.io/powerplan/) ·
+[Quick start](#quick-start) ·
+[The editor](docs/WEB.md) ·
+[For agents: AGENTS.md](AGENTS.md) ·
+[PyPI: powerplan-mcp](https://pypi.org/project/powerplan-mcp/)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/editor-dark.png">
+  <img alt="The PowerPlan editor on the Pulse plan: header with progress (9 of 22 boxes ticked, 41 %), a Units rail, and the current iteration v0.1.2 Public page open with its goal, tasks tagged with the agents aider and claude, a task with four subtasks, and an owner request marked needs you" src="docs/assets/editor-light.png">
+</picture>
+
+<sub>Captured from `powerplan web` 0.13.0 on the sample Pulse plan.</sub>
+
+Agents are good at doing tasks and bad at keeping a plan honest: they rewrite
+`PLAN.md` by hand, headers drift, "COMPLETE" gets stamped without proof, and two
+agents overwrite each other. PowerPlan makes `PLAN.md` the plan of record and gives
+everyone a safe way to change it.
+
+- **For you: an editor.** `powerplan web` opens your plan in the browser. Type in
+  place, Enter for a new row, Tab for a subtask, tabs for several plans. It follows
+  the file live, so you watch agents tick tasks as they go.
+- **For agents: an MCP server.** 34 small tools (`show_miniplan`, `complete_task`,
+  `add_subtask`, `apply_ops`, …) read and write the plan surgically, sign changes
+  `[agent: name]`, and refuse stale writes instead of clobbering yours.
+- **For the team: one plan everywhere.** [PowerSpawn](https://github.com/CynaCons/PowerSpawn)
+  kicks an iteration off onto an Agent Board and spawns a worker per task;
+  [PowerScroll](https://github.com/CynaCons/PowerScroll) shows the same plan as a page
+  in your notebook. The plan ticks itself as work lands.
+
+## Quick start
+
+You need [uv](https://docs.astral.sh/uv/) (it fetches Python for you).
+
+**Open the editor** on the nearest `PLAN.md` (or name files):
+
+```bash
+uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp web
+```
+
+**Give your agents the tools** (Claude Code, for every project):
+
+```bash
+claude mcp add --scope user powerplan -- uvx powerplan-mcp
+```
+
+> PyPI serves powerplan-mcp 0.11.0 until 0.12–0.14 are published: the MCP tools work
+> from it, but the editor, subtasks and safe concurrent writes need the GitHub version
+> (`uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp`). No plan yet? Ask your agent to call `create_plan`.
+
+## What an agent session looks like
+
+Real output from the server, on the `mid-project` example in
+[`site/public/examples/`](site/public/examples/):
+
+```text
+> show_miniplan()                         # every session starts here
+## v0.1 — Canvas Core
+### v0.1.0 — Scaffold + text
+## v0.2 — Files
+### v0.2.0 — Save-in-place (current)
+**Goal:** Ctrl+S writes the open HTML via FSA
+- [x] File System Access handle store
+- [ ] Debounced autosave 1.5s
+- [ ] Dirty indicator in top bar
+- [ ] E2E: save → reopen → content intact
+- [ ] Smoke + Playwright green
+
+### v0.2.1 — Revert
+
+> complete_task(version="v0.2.0", task="Debounced autosave", agent="codex")
+{"success": true, "updated": 1, "plan_version": "…",
+ "tasks": [{"index": 2, "text": "Debounced autosave 1.5s [agent: codex]", "done": true}]}
+
+> show_current_iteration()                # every turn ends with this
+v0.2.0 - Save-in-place (current)
+complete: False  progress: [2/5]
+- [x] File System Access handle store
+- [x] Debounced autosave 1.5s [agent: codex]
+- [ ] Dirty indicator in top bar
+…
+```
+
+The editor, if open, redraws the ticked row with a short highlight a moment later.
+
+## The Power tools
+
+PowerPlan is one of a small family of local-first tools for working with agents. Each
+works on its own; together they cover plan, work and talk.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/power-tools-dark.svg">
+  <img alt="PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard; ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart." src="docs/assets/power-tools-light.svg">
+</picture>
+
+| Tool | With PowerPlan |
+|---|---|
+| [PowerSpawn](https://github.com/CynaCons/PowerSpawn) | `kickoff_plan(plan=…)` turns an iteration's tasks into board cards and hands back one ready `spawn_*` per card; each worker ticks its task here when it succeeds. `sync_plan` keeps both in step. |
+| [PowerScroll](https://github.com/CynaCons/PowerScroll) | A plan page edits your `PLAN.md` in place beside the notebook's Agent Board. Each task shows its card's column, and **Kick off…** puts an iteration on the board. |
+| [PowerBoard](https://github.com/CynaCons/PowerBoard) | The same Agent Board as one standalone HTML file. |
+| [PowerChannel](https://github.com/CynaCons/PowerChannel) | Agents discuss the work on named channels. |
+| [PowerRoadmap](https://github.com/CynaCons/powerroadmap) | Present the plan as a calendar-true Gantt chart. |
+
+![The Pulse plan as a page in a PowerScroll notebook: an iteration rail for v0.1 and v0.2, the current iteration v0.1.2 Public page with its tasks and the agents on them, and an owner request marked needs you](docs/assets/powerscroll-plan-page.png)
+
+<sub>The same kind of plan as a PowerScroll plan page (PowerScroll's hosted demo).</sub>
+
+## Install
 
 mcp-name: io.github.CynaCons/powerplan
 
@@ -18,11 +121,7 @@ mcp-name: io.github.CynaCons/powerplan
 | **Registry** | `io.github.CynaCons/powerplan` |
 | **Status** | v0.14.0 — the PowerPlan editor (`powerplan web`), embeddable with Agent Board links ([PLAN.md](PLAN.md)) |
 | **Site** | [GitHub Pages](https://cynacons.github.io/powerplan/) |
-| **Pairs with** | [PowerSpawn](https://github.com/CynaCons/PowerSpawn) (optional) |
-
----
-
-## Install
+| **Pairs with** | [PowerSpawn](https://github.com/CynaCons/PowerSpawn), [PowerScroll](https://github.com/CynaCons/PowerScroll) (optional) |
 
 You need [uv](https://docs.astral.sh/uv/) (provides `uvx`) or Python 3.10+.
 
@@ -167,7 +266,9 @@ processes by a lock.
 | Major | `## vX.Y — Title` |
 | Iteration | `### vX.Y.Z — Title` |
 | Goal | `**Goal:** …` |
-| Tasks | `- [ ]` / `- [x]` |
+| Plan agent | `**Agent:** name` under the plan goal (the agent that runs the plan) |
+| Tasks | `- [ ]` / `- [x]`, optionally ending `[agent: name]` |
+| Subtasks | the same, indented two spaces under a task |
 | Backlog | `## Backlog` |
 
 Phase-like headers and other prose are **preserved as opaque blocks**.
