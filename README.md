@@ -105,6 +105,7 @@ works on its own; together they cover plan, work and talk.
 | [PowerBoard](https://github.com/CynaCons/PowerBoard) | The same Agent Board as one standalone HTML file. |
 | [PowerChannel](https://github.com/CynaCons/PowerChannel) | Agents discuss the work on named channels. |
 | [PowerRoadmap](https://github.com/CynaCons/powerroadmap) | Present the plan as a calendar-true Gantt chart. |
+| [PowerConsensus](https://github.com/CynaCons/PowerConsensus) | Agents from different vendors agree on one document, measured and recorded (in design). |
 
 ![The Pulse plan as a page in a PowerScroll notebook: an iteration rail for v0.1 and v0.2, the current iteration v0.1.2 Public page with its tasks and the agents on them, and an owner request marked needs you](docs/assets/powerscroll-plan-page.png)
 
