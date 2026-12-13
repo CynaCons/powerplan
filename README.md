@@ -56,7 +56,7 @@ claude mcp add --scope user powerplan -- uvx powerplan-mcp
 ## What an agent session looks like
 
 Real output from the server, on the `mid-project` example in
-[`site/public/examples/`](site/public/examples/):
+[`site/examples/`](site/examples/):
 
 ```text
 > show_miniplan()                         # every session starts here

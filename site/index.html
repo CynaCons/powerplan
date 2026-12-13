@@ -1,21 +1,214 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>powerplan — PLAN.md MCP for agentic development</title>
-    <meta name="description" content="powerplan is an MCP server that makes PLAN.md the single source of truth for multi-agent work: show progress, manage iterations, complete tasks — without freeform file thrash." />
-    <meta property="og:title" content="powerplan — PLAN.md as the agentic backbone" />
-    <meta property="og:description" content="Human-language MCP tools over PLAN.md. Single writer. Tolerant reader. Surgical writes." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://cynacons.github.io/powerplan/" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="en" data-tool="plan">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PowerPlan: your PLAN.md, as an editor for you and an MCP API for your agents</title>
+  <meta name="description" content="PowerPlan makes PLAN.md the plan of record: a browser editor for you, 34 small MCP tools for your agents, and safe concurrent writes so nobody clobbers anybody.">
+  <link rel="canonical" href="https://cynacons.github.io/powerplan/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PowerPlan: your PLAN.md, as an editor for you and an MCP API for your agents">
+  <meta property="og:description" content="PowerPlan makes PLAN.md the plan of record: a browser editor for you, 34 small MCP tools for your agents, and safe concurrent writes so nobody clobbers anybody.">
+  <meta property="og:url" content="https://cynacons.github.io/powerplan/">
+  <meta property="og:image" content="https://cynacons.github.io/powerplan/img/editor-light.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f6f8f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="family/marks/plan.svg" type="image/svg+xml">
+  <link rel="preload" href="family/fonts/recursive-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="family/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="family/power.css">
+  <script>try{var t=localStorage.getItem('power-tools-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <script src="family/power.js" defer></script>
+</head>
+<body>
+<a class="pt-skip" href="#main">Skip to content</a>
+<div data-pt-familybar></div>
+<header class="pt-header">
+  <div class="pt-wrap">
+    <a class="pt-brand" href="./"><span class="pt-mark" data-m="plan"></span>PowerPlan</a>
+    <nav class="pt-nav" aria-label="PowerPlan">
+      <a href="#editor">The editor</a>
+      <a href="#agents">For agents</a>
+      <a href="#examples">Examples</a>
+      <a href="#install">Install</a>
+    </nav>
+    <div class="pt-header-actions">
+      <a class="pt-btn pt-btn-quiet pt-btn-sm pt-btn-gh" href="https://github.com/CynaCons/powerplan"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+      <a class="pt-btn pt-btn-sm" href="#install" data-testid="header-cta">Install</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="pt-hero">
+  <div class="pt-wrap">
+    <div class="pt-hero-title pt-rise">
+      <p class="pt-kicker">PLAN.md · editor + MCP · MIT</p>
+      <h1 class="pt-display">One plan your agents <em>can't make up</em>.</h1>
+    </div>
+    <div class="pt-hero-copy pt-rise pt-rise-2">
+      <p class="pt-lede">Agents rewrite <code>PLAN.md</code> by hand, headers drift, "COMPLETE" gets stamped without proof, and two agents overwrite each other. PowerPlan makes the file the plan of record and gives everyone a safe way to change it.</p>
+      <div class="pt-cmd-row"><div class="pt-cmd"><span class="pt-prompt">$</span><code>uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp web</code><button class="pt-copy" type="button" data-copy>Copy</button></div></div>
+      <div class="pt-cta" style="margin-top:18px">
+        <a class="pt-btn" href="#install">Get started</a>
+        <a class="pt-btn pt-btn-quiet" href="https://github.com/CynaCons/powerplan"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View on GitHub</a>
+      </div>
+      <p class="pt-note">Opens the editor on the nearest PLAN.md. No plan yet? Ask your agent to call <code>create_plan</code>.</p>
+    </div>
+    <div class="pt-hero-figure pt-rise pt-rise-3">
+      <figure class="pt-frame "><figcaption><span>powerplan web · Pulse</span><span class="pt-badge ">captured from 0.13.0</span></figcaption><img class="pt-light-only" src="img/editor-light.webp" alt="The PowerPlan editor on the Pulse plan: header with progress (9 of 22 boxes ticked), a Units rail, and the current iteration open with its goal, tasks tagged with the agents aider and claude, a task with four subtasks, and an owner request marked needs you" width="1600" height="1097"><img class="pt-dark-only" src="img/editor-dark.webp" alt="" width="1600" height="1097"></figure>
+    </div>
+  </div>
+</section>
+
+<section class="pt-section" id="editor">
+  <div class="pt-wrap">
+    <div class="pt-section-head">
+      <p class="pt-kicker">Three ways in</p>
+      <h2 class="pt-display">The same file, for you, your agents and your team.</h2>
+    </div>
+    <div class="pt-grid pt-grid-3">
+      <div class="pt-card"><span class="pt-num">FOR YOU</span><h3>An editor</h3><p><code>powerplan web</code> opens your plan in the browser. Type in place, <kbd>Enter</kbd> for a new row, <kbd>Tab</kbd> for a subtask, tabs for several plans. It follows the file live, so you watch agents tick tasks as they go.</p></div>
+      <div class="pt-card"><span class="pt-num">FOR AGENTS</span><h3>An MCP server</h3><p>34 small tools read and write the plan surgically, sign changes <code>[agent: name]</code>, and refuse stale writes instead of clobbering yours.</p></div>
+      <div class="pt-card"><span class="pt-num">FOR THE TEAM</span><h3>One plan everywhere</h3><p><a href="https://powerspawn.com/">PowerSpawn</a> kicks an iteration off onto an Agent Board and spawns a worker per task. <a href="https://cynacons.github.io/PowerScroll/">PowerScroll</a> shows the same plan as a page. The plan ticks itself as work lands.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="pt-section pt-section-alt" id="agents">
+  <div class="pt-wrap pt-split">
+    <div class="pt-section-head">
+      <p class="pt-kicker">For agents</p>
+      <h2 class="pt-display">Small tools, surgical writes.</h2>
+      <p class="pt-lede">A tolerant reader and a surgical writer: PowerPlan parses any reasonable PLAN.md, rewrites only the lines it touches, and keeps your prose byte for byte.</p>
+      <ul class="pt-ticks">
+        <li><strong>Session opener:</strong> <code>show_miniplan</code> gives the current iteration and nothing else</li>
+        <li><strong>Turn closer:</strong> <code>show_current_iteration</code> is the status to paste at the end of a turn</li>
+        <li><strong>Safe together:</strong> every write returns <code>plan_version</code>; a stale one is refused with <code>StaleVersion</code></li>
+        <li><strong>Atomic bulk:</strong> <code>apply_ops</code> does several mutations in one write, or none</li>
+      </ul>
+    </div>
+    <figure class="pt-frame "><figcaption><span>An agent session</span><span class="pt-badge ">real server output</span></figcaption><pre class="pt-code"><span class="c">&gt; show_miniplan()                  # every session starts here</span>
+<b>### v0.2.0 — Save-in-place (current)</b>
+<span class="k">**Goal:** Ctrl+S writes the open HTML via FSA</span>
+<span class="s">- [x]</span><span class="c"> File System Access handle store</span>
+<span class="r">- [ ]</span> Debounced autosave 1.5s
+<span class="r">- [ ]</span> Dirty indicator in top bar
+<span class="r">- [ ]</span> E2E: save → reopen → content intact
+
+<span class="c">&gt; complete_task(version="v0.2.0",</span>
+<span class="c">                task="Debounced autosave", agent="codex")</span>
+{"success": true, "updated": 1, "plan_version": "…",
+ "tasks": [{"index": 2, "done": true,
+   "text": "Debounced autosave 1.5s [agent: codex]"}]}
+
+<span class="c">&gt; show_current_iteration()         # every turn ends with this</span>
+v0.2.0 - Save-in-place (current)
+complete: False  progress: <b>[2/5]</b></pre></figure>
+  </div>
+  <div class="pt-wrap" style="margin-top:40px">
+    <div class="pt-table-wrap">
+      <table class="pt-table">
+        <thead><tr><th>Kind</th><th>Tools</th><th>What they do</th></tr></thead>
+        <tbody>
+          <tr><td>Read</td><td><code>show_miniplan</code> <code>get_current_iteration</code> <code>get_iteration</code> <code>find_task</code> <code>get_plan</code></td><td>Scoped views: agents never need the whole file.</td></tr>
+          <tr><td>Grow</td><td><code>create_plan</code> <code>create_major</code> <code>create_iteration</code> <code>add_task</code> <code>add_subtask</code></td><td>New structure, written where it belongs.</td></tr>
+          <tr><td>Tick</td><td><code>complete_task</code> <code>reopen_task</code> <code>defer_task</code> <code>complete_subtask</code></td><td>One or many in one write, signed <code>[agent: id]</code>.</td></tr>
+          <tr><td>Lifecycle</td><td><code>start_iteration</code> <code>close_iteration</code> <code>check_plan</code></td><td>The header stays truthful; lint catches drift.</td></tr>
+          <tr><td>Bulk and editor</td><td><code>apply_ops</code> <code>edit_rows</code> <code>open_plan</code></td><td>Atomic multi-edits; open a plan as an editor tab.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="pt-section" id="examples">
+  <div class="pt-wrap pt-split">
+    <div class="pt-section-head">
+      <p class="pt-kicker">The format</p>
+      <h2 class="pt-display">Plain markdown, readable by both.</h2>
+      <p class="pt-lede">Majors, iterations, goals, checkboxes and a backlog. Anything else you write stays exactly as you wrote it. Three example plans:</p>
+      <ul class="pt-ticks">
+        <li><a href="examples/greenfield.md"><strong>Greenfield</strong></a>: what <code>create_plan</code> writes in an empty repo</li>
+        <li><a href="examples/mid-project.md"><strong>Mid-project</strong></a>: a status table, the current iteration, a backlog</li>
+        <li><a href="examples/history.md"><strong>History</strong></a>: a mature plan agents should not re-read end to end</li>
+      </ul>
+    </div>
+    <figure class="pt-frame "><figcaption><span>examples/mid-project.md</span><span class="pt-badge ">PLAN.md</span></figcaption><pre class="pt-code" style="max-height:520px"><b># Field Guide — Implementation Plan</b>
+
+<span class="k">**Goal:** Offline field notebook with hierarchy and save-in-place.</span>
+
+<span class="k">**Philosophy:** Evidence or it didn&#x27;t happen. One writer for the plan.</span>
+
+---
+
+<b>## Current Status</b>
+
+| Iteration | Status |
+|-----------|--------|
+| v0.1.x | **shipped** — canvas + text |
+| v0.2.0 | **current** — File System Access save |
+| v0.2.1 | planned — revert to last saved |
+
+---
+
+<b>## v0.1 — Canvas Core</b>
+<span class="k">&gt; Shipped foundation</span>
+
+<b>### v0.1.0 — Scaffold + text</b>
+<span class="s">- [x]</span><span class="c"> App shell</span>
+<span class="s">- [x]</span><span class="c"> Text tool + inline edit</span>
+<span class="s">- [x]</span><span class="c"> Hierarchy panel</span>
+
+<b>## v0.2 — Files</b>
+<span class="k">&gt; Real files, not localStorage theatre</span>
+
+<b>### v0.2.0 — Save-in-place (current)</b>
+<span class="k">**Goal:** Ctrl+S writes the open HTML via FSA</span>
+<span class="s">- [x]</span><span class="c"> File System Access handle store</span>
+<span class="r">- [ ]</span> Debounced autosave 1.5s
+<span class="r">- [ ]</span> Dirty indicator in top bar
+<span class="r">- [ ]</span> E2E: save → reopen → content intact
+<span class="r">- [ ]</span> Smoke + Playwright green
+
+<b>### v0.2.1 — Revert</b>
+<span class="r">- [ ]</span> Revert to last saved from handle
+<span class="r">- [ ]</span> Confirm dialog when dirty
+
+<b>## Future (Backlog)</b>
+- Cloud sync (post-MVP)
+- Collaboration</pre></figure>
+  </div>
+</section>
+
+<section class="pt-section pt-section-alt" id="install">
+  <div class="pt-wrap pt-split">
+    <div class="pt-section-head">
+      <p class="pt-kicker">Install</p>
+      <h2 class="pt-display">Two commands.</h2>
+      <p class="pt-lede">You need <a href="https://docs.astral.sh/uv/">uv</a> (it fetches Python for you).</p>
+      <p class="pt-small">PyPI serves powerplan-mcp 0.11.0 until the newer versions are published: the MCP tools work from it, but the editor, subtasks and safe concurrent writes need the GitHub version, <code>uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp</code>.</p>
+    </div>
+    <ol class="pt-steps">
+      <li><h3>Open the editor</h3><p>On the nearest <code>PLAN.md</code>, or name the files.</p><div class="pt-cmd-row"><div class="pt-cmd"><span class="pt-prompt">$</span><code>uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp web</code><button class="pt-copy" type="button" data-copy>Copy</button></div></div></li>
+      <li><h3>Give your agents the tools</h3><p>Claude Code, for every project. Other clients use the same command in their MCP config.</p><div class="pt-cmd-row"><div class="pt-cmd"><span class="pt-prompt">$</span><code>claude mcp add --scope user powerplan -- uvx powerplan-mcp</code><button class="pt-copy" type="button" data-copy>Copy</button></div></div></li>
+      <li><h3>Work the plan</h3><p>Your agent starts each session with <code>show_miniplan</code> and ticks as it goes. Leave the editor open and watch.</p></li>
+    </ol>
+  </div>
+</section>
+<div data-pt-family="family/"></div>
+</main>
+<footer class="pt-footer">
+  <div class="pt-wrap">
+    <div>
+      <a class="pt-brand" href="./"><span class="pt-mark" data-m="plan"></span>PowerPlan</a>
+      <p>Your PLAN.md, as an editor for you and an MCP API for your agents.</p>
+      <p>MIT licensed. Part of the Power tools.</p>
+    </div>
+    <div><h4>PowerPlan</h4><ul><li><a href="https://github.com/CynaCons/powerplan">GitHub</a></li><li><a href="https://pypi.org/project/powerplan-mcp/">PyPI: powerplan-mcp</a></li><li><a href="https://github.com/CynaCons/powerplan/blob/main/docs/WEB.md">The editor</a></li><li><a href="https://github.com/CynaCons/powerplan/blob/main/AGENTS.md">AGENTS.md</a></li></ul></div>
+    <div><h4>Examples</h4><ul><li><a href="examples/greenfield.md">Greenfield</a></li><li><a href="examples/mid-project.md">Mid-project</a></li><li><a href="examples/history.md">History</a></li></ul></div>
+    <div><h4>Power tools</h4><ul><li><a href="https://cynacons.github.io/powerplan/">PowerPlan</a></li><li><a href="https://cynacons.github.io/PowerBoard/">PowerBoard</a></li><li><a href="https://powerspawn.com/">PowerSpawn</a></li><li><a href="https://cynacons.github.io/PowerChannel/">PowerChannel</a></li><li><a href="https://cynacons.github.io/PowerScroll/">PowerScroll</a></li><li><a href="https://cynacons.github.io/powerroadmap/">PowerRoadmap</a></li></ul></div>
+  </div>
+</footer>
+</body>
 </html>
