@@ -287,6 +287,11 @@ heavy deps.
 - [x] refresh() / reload() API; version 0.14.0, CHANGELOG [agent: claude-opus-5-5]
 - [ ] Merge to main, publish with 0.12/0.13 (PyPI + MCP Registry) [agent: claude-opus-5-5]
 
+### Site — the landing page joins the Power tools family
+**Goal:** Owner request 2026-12-13: one coherent design across all six Power tools sites.
+- [x] Owner request 2026-12-13: redesign and clean up the Power tools sites as one family
+- [x] site/ is static HTML on the shared site/family/ system (React + Tailwind build removed); example plans at site/examples/ [agent: claude-opus-5-5]
+
 ## Backlog
 - Move **Current Status** to top of managed template (powernote convention)
 - Backlog item CRUD: `update_backlog_item` / `remove_backlog_item` (iteration tasks got this in v0.5.1; backlog entries are still append-only)
