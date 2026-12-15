@@ -56,7 +56,7 @@ You need [uv](https://docs.astral.sh/uv/) (it fetches Python for you).
 **Open the editor** on the nearest `PLAN.md` (or name files):
 
 ```bash
-uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp web
+uvx powerplan-mcp web
 ```
 
 **Give your agents the tools** (Claude Code, for every project):
@@ -65,9 +65,7 @@ uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp web
 claude mcp add --scope user powerplan -- uvx powerplan-mcp
 ```
 
-> PyPI serves powerplan-mcp 0.11.0 until 0.12–0.14 are published: the MCP tools work
-> from it, but the editor, subtasks and safe concurrent writes need the GitHub version
-> (`uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp`). No plan yet? Ask your agent to call `create_plan`.
+> No plan yet? Ask your agent to call `create_plan`.
 
 ## What an agent session looks like
 
