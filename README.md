@@ -106,8 +106,8 @@ The editor, if open, redraws the ticked row with a short highlight a moment late
 
 ## Part of the Power tools
 
-PowerPlan is one of seven local-first tools for working with coding agents. Each works on its
-own; together they cover plan, work, talk and agreement.
+PowerPlan is one of eight local-first tools for working with coding agents. Each works on its
+own; together they cover plan, work, talk, review and agreement.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/power-tools-dark.svg">
@@ -123,6 +123,7 @@ own; together they cover plan, work, talk and agreement.
 | <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/scroll.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerScroll">PowerScroll</a> | A visual notebook in one HTML file, with an Agent Board and plan pages. [Website](https://cynacons.github.io/PowerScroll/) | A plan page edits your `PLAN.md` in place beside the notebook's Agent Board; **Kick off…** puts an iteration on the board. |
 | <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/roadmap.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/powerroadmap">PowerRoadmap</a> | Calendar-true Gantt charts you can present, in one HTML file. [Website](https://cynacons.github.io/powerroadmap/) | Present the plan as a calendar-true Gantt chart. |
 | <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/consensus.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerConsensus">PowerConsensus</a> | Agents from different vendors agree on one document, measured and recorded. [Website](https://cynacons.github.io/PowerConsensus/) | — |
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerGit/powergit/website/public/logo.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerGit">PowerGit</a> | A desktop git client where your coding agents bring their work for your review. [Website](https://cynacons.github.io/PowerGit/) | — |
 
 ![The Pulse plan as a page in a PowerScroll notebook: an iteration rail for v0.1 and v0.2, the current iteration v0.1.2 Public page with its tasks and the agents on them, and an owner request marked needs you](https://raw.githubusercontent.com/CynaCons/powerplan/main/docs/assets/powerscroll-plan-page.png)
 
