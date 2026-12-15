@@ -336,9 +336,9 @@ Landing page: static HTML in `site/` (no build); open `site/index.html`, or serv
 Full procedure, identities, and failure history: **[docs/RELEASING.md](docs/RELEASING.md)**.
 Agent checklist: project skill `release-powerplan` (`/release-powerplan`).
 
-Short path: bump every version file listed in that guide → `pytest -q` → tag
-`vX.Y.Z` → push the tag. `.github/workflows/publish.yml` uploads `powerplan-mcp`
-to PyPI, then `server.json` to the MCP Registry as `io.github.CynaCons/powerplan`.
+Short path: bump every version file listed in that guide → `pytest -q` → merge
+to `main`. The merge is the release: `.github/workflows/publish.yml` tags
+`vX.Y.Z`, creates the GitHub Release, uploads `powerplan-mcp` to PyPI, then `server.json` to the MCP Registry as `io.github.CynaCons/powerplan`.
 
 ---
 

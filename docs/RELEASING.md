@@ -102,7 +102,8 @@ starts requiring it).
 
 ### GitHub
 
-- Actions permissions on `publish.yml`: `id-token: write`, `contents: read`
+- Actions permissions on `publish.yml`: the release job has `contents: write`
+  (it creates the tag and GitHub Release); the PyPI job has `id-token: write`
 - Topics already set: `mcp`, `mcp-server`, `agents`, `plan`, `python`
 - Pages: `.github/workflows/deploy-site.yml` on `site/**` (not on tags)
 
@@ -121,33 +122,21 @@ Work on `main`, via powerplan tools for `PLAN.md`.
    ```
    Optional: JSON-RPC `tools/list` against `python -m powerplan` (24 tools as of
    0.8.0).
-4. **Commit** the version bump (conventional: `chore: release X.Y.Z` or
-   `feat(vX.Y.Z): …`).
-5. **Tag and push**
+4. **Merge** the version bump to `main` (conventional: `chore: release X.Y.Z`
+   or `feat(vX.Y.Z): …`). **The merge is the release**: `publish.yml` runs on
+   every push to `main`, and when `powerplan/__init__.py` names a version with
+   no `vX.Y.Z` tag yet it tests, builds, creates the tag and GitHub Release on
+   the merged commit (wheel + sdist attached), then publishes to PyPI and the
+   MCP Registry. Nobody pushes a tag, so it works from any machine or agent.
+   An existing tag means that version is out: the run skips.
+5. **Backfill** (a version that merged but never released):
    ```bash
-   git push origin main
-   git tag vX.Y.Z
-   git push origin vX.Y.Z
-   gh release create vX.Y.Z --title "vX.Y.Z — <one line>" --notes-file CHANGELOG.md
+   gh workflow run Publish -f ref=<sha> -f make_latest=false
    ```
-6. **Make sure Publish is running** — check before dispatching.
-   ```bash
-   gh run list --workflow=Publish --limit 2
-   ```
-   If the tag push already queued a run (event `push`, ref `vX.Y.Z`), watch
-   that one and **do not dispatch** — a second run reaches the registry after
-   the first and fails with `cannot publish duplicate version` (PyPI itself is
-   safe: `skip-existing: true`). If nothing queued — agent `git push` / `gh`
-   calls that use a GitHub App token do not start `push`/`release` workflows
-   (same recursion guard as `GITHUB_TOKEN`) — dispatch, which is exempt:
-   ```bash
-   gh workflow run Publish --ref vX.Y.Z
-   gh run watch <id> --repo CynaCons/powerplan --exit-status
-   ```
-   Observed: `v0.7.0` (push did not queue → dispatch needed);
-   `v0.8.0` (push from the owner's keyring credentials queued it → the extra
-   dispatch was the red run).
-   The job: test → `python -m build` → PyPI → sleep 45s → `mcp-publisher`.
+   A hand-pushed `vX.Y.Z` tag still publishes too; it must match `__version__`.
+6. **Watch** the run: `gh run list --workflow=Publish --limit 2`.
+   The jobs: release (versions agree → test → build → tag + GitHub Release),
+   then pypi (PyPI → sleep 45s → `mcp-publisher`).
 7. **Verify**
    - https://pypi.org/project/powerplan-mcp/ — version is `X.Y.Z`
    - https://pypi.org/pypi/powerplan-mcp/json — `info.version`
@@ -168,12 +157,13 @@ the next release is **0.6.2** (or 0.7.0), not a retag of 0.6.1.
 
 ## What `publish.yml` does
 
-Trigger: push of tags `v*`, or `workflow_dispatch`. Agent releases **must**
-use `workflow_dispatch` (`gh workflow run Publish --ref vX.Y.Z`).
+Trigger: push to `main` (releases when the version has no tag yet), push of a
+`v*` tag, or `workflow_dispatch` with `ref` and `make_latest` (backfills).
 
 | Step | Notes |
 |------|--------|
-| Checkout | Tag SHA, so `server.json` version must already match the tag |
+| Version check | `__init__.py`, `pyproject.toml` and both `server.json` versions must agree, or the run stops |
+| Tag + GitHub Release | Created on the merged commit by the workflow, with the wheel and sdist |
 | Python 3.12 | Same as CI |
 | `pip install -e ".[dev]" build` | Tests need the editable console scripts |
 | `python -m pytest -q` | Includes packaging tests |
@@ -203,7 +193,7 @@ OIDC as in the workflow.
 | Registry `403` “You have permission to publish: `io.github.CynaCons/*`” | `server.json` / README used `io.github.cynacons/powerplan` | Use `CynaCons` exactly; bump a **new** PyPI version so the README proof updates |
 | Registry “package validation failed” | PyPI README lacks `mcp-name: io.github.CynaCons/powerplan`, or sleep was too short | Keep both the HTML comment and the visible line in README; keep the 45s wait |
 | Wanted `pip install powerplan` | Name taken | Always `powerplan-mcp` on PyPI |
-| Tag `v*` push did not queue `publish.yml` | Observed on `v0.7.0` | `gh workflow run Publish --ref vX.Y.Z` (workflow_dispatch is already on the workflow) |
+| Tag `v*` push did not queue `publish.yml` | Observed on `v0.7.0`; agent tokens don't start push workflows | Gone since releases run on merge to `main` (2026-12-15) |
 | Registry `400` `cannot publish duplicate version` on a second Publish run | Tag push **did** queue the job (personal credentials) and the agent dispatched anyway (`v0.8.0`) | Check `gh run list --workflow=Publish` before dispatching; the first run already published, the red duplicate is harmless |
 
 ---
