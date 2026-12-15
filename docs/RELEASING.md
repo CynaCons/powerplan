@@ -27,7 +27,7 @@ There is no hosted/remote MCP and no npm package.
 | `mcp-name` proof | `mcp-name: io.github.CynaCons/powerplan` in `README.md` | Registry fetches the PyPI README and requires this exact string |
 | Public run command | `uvx powerplan-mcp` | `uvx` is uv’s `npx`: ephemeral install + run the console script |
 | pip fallback | `pip install powerplan-mcp` then `python -m powerplan` | no uv required |
-| Site | https://cynacons.github.io/powerplan/ | Vite app in `site/`; **separate** workflow from package publish |
+| Site | https://cynacons.github.io/powerplan/ | Static HTML in `site/` on the shared Power tools design system (`site/family/`); **separate** workflow from package publish |
 | Python MCP SDK | `mcp>=1.0.0,<2` | SDK v2 removed `Server.list_tools`; CI will fail if unpinned |
 
 We publish **Python to PyPI**, then metadata to the MCP Registry. We do **not**
@@ -216,8 +216,7 @@ OIDC as in the workflow.
 | `.github/workflows/deploy-site.yml` | push `site/**` or `workflow_dispatch` | GitHub Pages |
 | `.github/workflows/publish.yml` | tag `v*` or `workflow_dispatch` | PyPI + MCP Registry |
 
-Site install copy lives in `site/src/components/Hero.tsx` and `Integration.tsx`.
-Changing those does not publish a new wheel.
+Site install copy lives in `site/index.html`. Changing it does not publish a new wheel.
 
 ---
 

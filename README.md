@@ -255,6 +255,8 @@ without proof, and multi-agent swarms step on each other. powerplan is the
 | `list_iterations` / `find_task` / `get_backlog` | Navigate without full-file reads |
 | `create_major` / `create_iteration` / `add_task` / `add_tasks` | Surgical mutations (batch add in one write) |
 | `complete_task` / `reopen_task` / `remove_task` / `defer_task` | One or many (`indexes` / `tasks`); optional `[agent: id]` |
+| `update_task` / `set_iteration_goal` | Rewrite a task's text (keeps its tick) or an iteration's **Goal:** |
+| `add_to_backlog` / `append_prose` | Add backlog items, or freeform Markdown at the end of the plan |
 | `start_iteration` / `close_iteration` | ACTIVE/current vs COMPLETE lifecycle |
 | `apply_ops` | **Bulk** — several different mutations in one atomic write; nothing is written if any op fails. `dry_run` to pre-flight. See [docs/BULK.md](docs/BULK.md) |
 | `add_subtask` / `complete_subtask` / `reopen_subtask` / `update_subtask` / `remove_subtask` | Subtasks: indented checkboxes under one task |
@@ -325,7 +327,7 @@ servers — they do not merge:
 
 Path-only (no install): `python /path/to/powerplan/powerplan_server.py`
 
-Landing page: `cd site && npm ci && npm run dev`
+Landing page: static HTML in `site/` (no build); open `site/index.html`, or serve the folder with `python -m http.server -d site`.
 
 ---
 

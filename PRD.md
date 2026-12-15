@@ -8,6 +8,10 @@ tasks, and keeping the plan truthful across a multi-agent swarm.
 
 Status: PRD revision 2026-07-18 — see [PLAN.md](PLAN.md) for the build plan.
 
+> The original requirements, kept for their reasoning. The tool surface has grown since
+> (subtasks, `apply_ops`, the editor and its `edit_rows`, `open_plan`, `set_plan_agent`):
+> the README's [Tools](README.md#tools) table is the current list.
+
 ---
 
 ## 1. Problem

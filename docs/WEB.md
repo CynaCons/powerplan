@@ -3,8 +3,11 @@
 ```bash
 powerplan web                 # opens the nearest PLAN.md
 powerplan web plans/pln_x.md PLAN.md --agent claude-opus-5-5
-uvx powerplan-mcp web         # same, without installing
+uvx --from git+https://github.com/CynaCons/powerplan powerplan-mcp web   # same, without installing
 ```
+
+The editor arrived in 0.13.0. PyPI still serves 0.11.0, so install from GitHub as above
+until a newer version is published there.
 
 A small server on `127.0.0.1` (a free port unless `--port`) serves the editor
 and opens it in your browser. You edit the plan in place: no import box, no
