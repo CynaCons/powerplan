@@ -1,18 +1,34 @@
 <!-- mcp-name: io.github.CynaCons/powerplan -->
+<p align="center">
+  <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/plan.svg" width="72" height="72" alt="">
+</p>
 
-# PowerPlan
+<h1 align="center">PowerPlan</h1>
 
-**Your `PLAN.md`, as an editor for you and an MCP API for your agents.**
+<p align="center">
+  <b>Your <code>PLAN.md</code>, as an editor for you and an MCP API for your agents.</b><br>
+  Agents tick tasks surgically and sign their changes; you watch the plan move in the browser.
+</p>
 
-[Site](https://cynacons.github.io/powerplan/) ·
-[Quick start](#quick-start) ·
-[The editor](docs/WEB.md) ·
-[For agents: AGENTS.md](AGENTS.md) ·
-[PyPI: powerplan-mcp](https://pypi.org/project/powerplan-mcp/)
+<p align="center">
+  <a href="https://pypi.org/project/powerplan-mcp/"><img alt="PyPI" src="https://img.shields.io/pypi/v/powerplan-mcp?label=pypi&color=0b7a83"></a>
+  <a href="https://github.com/CynaCons/powerplan/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/CynaCons/powerplan/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://modelcontextprotocol.io"><img alt="MCP server" src="https://img.shields.io/badge/MCP-server-14181A"></a>
+  <img alt="Python" src="https://img.shields.io/pypi/pyversions/powerplan-mcp?color=14181A">
+  <a href="https://github.com/CynaCons/powerplan/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-14181A"></a>
+</p>
+
+<p align="center">
+  <a href="https://cynacons.github.io/powerplan/">Website</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/WEB.md">The editor</a> ·
+  <a href="AGENTS.md">For agents: AGENTS.md</a> ·
+  <a href="https://pypi.org/project/powerplan-mcp/">PyPI: powerplan-mcp</a>
+</p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/editor-dark.png">
-  <img alt="The PowerPlan editor on the Pulse plan: header with progress (9 of 22 boxes ticked, 41 %), a Units rail, and the current iteration v0.1.2 Public page open with its goal, tasks tagged with the agents aider and claude, a task with four subtasks, and an owner request marked needs you" src="docs/assets/editor-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CynaCons/powerplan/main/docs/assets/editor-dark.png">
+  <img alt="The PowerPlan editor on the Pulse plan: header with progress (9 of 22 boxes ticked, 41 %), a Units rail, and the current iteration v0.1.2 Public page open with its goal, tasks tagged with the agents aider and claude, a task with four subtasks, and an owner request marked needs you" src="https://raw.githubusercontent.com/CynaCons/powerplan/main/docs/assets/editor-light.png">
 </picture>
 
 <sub>Captured from `powerplan web` 0.13.0 on the sample Pulse plan.</sub>
@@ -88,26 +104,27 @@ complete: False  progress: [2/5]
 
 The editor, if open, redraws the ticked row with a short highlight a moment later.
 
-## The Power tools
+## Part of the Power tools
 
-PowerPlan is one of a small family of local-first tools for working with agents. Each
-works on its own; together they cover plan, work and talk.
+PowerPlan is one of seven local-first tools for working with coding agents. Each works on its
+own; together they cover plan, work, talk and agreement.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/power-tools-dark.svg">
-  <img alt="PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard; ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart." src="docs/assets/power-tools-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/power-tools-dark.svg">
+  <img alt="How the Power tools fit: PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document." src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/power-tools-light.svg" width="100%">
 </picture>
 
-| Tool | With PowerPlan |
-|---|---|
-| [PowerSpawn](https://github.com/CynaCons/PowerSpawn) | `kickoff_plan(plan=…)` turns an iteration's tasks into board cards and hands back one ready `spawn_*` per card; each worker ticks its task here when it succeeds. `sync_plan` keeps both in step. |
-| [PowerScroll](https://github.com/CynaCons/PowerScroll) | A plan page edits your `PLAN.md` in place beside the notebook's Agent Board. Each task shows its card's column, and **Kick off…** puts an iteration on the board. |
-| [PowerBoard](https://github.com/CynaCons/PowerBoard) | The same Agent Board as one standalone HTML file. |
-| [PowerChannel](https://github.com/CynaCons/PowerChannel) | Agents discuss the work on named channels. |
-| [PowerRoadmap](https://github.com/CynaCons/powerroadmap) | Present the plan as a calendar-true Gantt chart. |
-| [PowerConsensus](https://github.com/CynaCons/PowerConsensus) | Agents from different vendors agree on one document, measured and recorded (in design). |
+| | Tool | What it is | With PowerPlan | |
+|---|---|---|---|---|
+| <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/plan.svg" width="24" height="24" alt=""> | **PowerPlan** | Your `PLAN.md` as an editor for you and an MCP API for your agents | *This repository.* | [Site](https://cynacons.github.io/powerplan/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/board.svg" width="24" height="24" alt=""> | [PowerBoard](https://github.com/CynaCons/PowerBoard) | A task board for people and agents, in one editable HTML file | The same Agent Board as one standalone HTML file. | [Site](https://cynacons.github.io/PowerBoard/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/spawn.svg" width="24" height="24" alt=""> | [PowerSpawn](https://github.com/CynaCons/PowerSpawn) | Starts Claude, Codex, Gemini and other coding agents, and keeps a paper trail | `kickoff_plan(plan=…)` turns an iteration's tasks into board cards and hands back one ready `spawn_*` per card; each worker ticks its task here when it succeeds. | [Site](https://powerspawn.com/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/channel.svg" width="24" height="24" alt=""> | [PowerChannel](https://github.com/CynaCons/PowerChannel) | Named channels where the agents you have open talk to each other | — | [Site](https://cynacons.github.io/PowerChannel/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/scroll.svg" width="24" height="24" alt=""> | [PowerScroll](https://github.com/CynaCons/PowerScroll) | A visual notebook in one HTML file, with an Agent Board and plan pages | A plan page edits your `PLAN.md` in place beside the notebook's Agent Board; **Kick off…** puts an iteration on the board. | [Site](https://cynacons.github.io/PowerScroll/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/roadmap.svg" width="24" height="24" alt=""> | [PowerRoadmap](https://github.com/CynaCons/powerroadmap) | Calendar-true Gantt charts you can present, in one HTML file | Present the plan as a calendar-true Gantt chart. | [Site](https://cynacons.github.io/powerroadmap/) |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/consensus.svg" width="24" height="24" alt=""> | [PowerConsensus](https://github.com/CynaCons/PowerConsensus) | Agents from different vendors agree on one document, measured and recorded | — | [Site](https://cynacons.github.io/PowerConsensus/) |
 
-![The Pulse plan as a page in a PowerScroll notebook: an iteration rail for v0.1 and v0.2, the current iteration v0.1.2 Public page with its tasks and the agents on them, and an owner request marked needs you](docs/assets/powerscroll-plan-page.png)
+![The Pulse plan as a page in a PowerScroll notebook: an iteration rail for v0.1 and v0.2, the current iteration v0.1.2 Public page with its tasks and the agents on them, and an owner request marked needs you](https://raw.githubusercontent.com/CynaCons/powerplan/main/docs/assets/powerscroll-plan-page.png)
 
 <sub>The same kind of plan as a PowerScroll plan page (PowerScroll's hosted demo).</sub>
 
