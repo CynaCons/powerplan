@@ -77,6 +77,11 @@ shows the plan as a page beside its Agent Board.
 
 ## Part 2: working on this repository
 
+**UI work: read the [Power tools app template](https://github.com/CynaCons/PowerScroll/blob/main/docs/APP.md) first.** It is the one
+shared spec for every Power tools app (shipping form, update flow, header and
+logo, Settings, toolbars, panels, theme, agent bridge, MCP parity) and lists
+where this app still differs. Update its lines for this app when you change them.
+
 `PLAN.md` is the backbone of this repo and is written **only** through the
 powerplan MCP tools (`uvx powerplan-mcp`). Never hand-edit it.
 
