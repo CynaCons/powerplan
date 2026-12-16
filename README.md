@@ -109,7 +109,7 @@ own; together they cover plan, work, talk, review and agreement.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/power-tools-dark.svg">
-  <img alt="How the Power tools fit: PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document." src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/power-tools-light.svg" width="100%">
+  <img alt="How the Power tools fit: PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document, and PowerGit is where you review what the agents changed." src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/power-tools-light.svg" width="100%">
 </picture>
 
 | Tool | What it is | With PowerPlan |
@@ -121,7 +121,7 @@ own; together they cover plan, work, talk, review and agreement.
 | <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/scroll.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerScroll">PowerScroll</a> | A visual notebook in one HTML file, with an Agent Board and plan pages. [Website](https://cynacons.github.io/PowerScroll/) | A plan page edits your `PLAN.md` in place beside the notebook's Agent Board; **Kick off…** puts an iteration on the board. |
 | <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/roadmap.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/powerroadmap">PowerRoadmap</a> | Calendar-true Gantt charts you can present, in one HTML file. [Website](https://cynacons.github.io/powerroadmap/) | Present the plan as a calendar-true Gantt chart. |
 | <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/consensus.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerConsensus">PowerConsensus</a> | Agents from different vendors agree on one document, measured and recorded. [Website](https://cynacons.github.io/PowerConsensus/) | — |
-| <img src="https://raw.githubusercontent.com/CynaCons/PowerGit/powergit/website/public/logo.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerGit">PowerGit</a> | A desktop git client where your coding agents bring their work for your review. [Website](https://cynacons.github.io/PowerGit/) | — |
+| <img src="https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/git.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerGit">PowerGit</a> | A desktop git client where your coding agents bring their work for your review. [Website](https://cynacons.github.io/PowerGit/) | — |
 
 ![The Pulse plan as a page in a PowerScroll notebook: an iteration rail for v0.1 and v0.2, the current iteration v0.1.2 Public page with its tasks and the agents on them, and an owner request marked needs you](https://raw.githubusercontent.com/CynaCons/powerplan/main/docs/assets/powerscroll-plan-page.png)
 
