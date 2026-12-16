@@ -264,7 +264,7 @@ heavy deps.
 - [x] Editor row ops (edit_rows) and JSON plan model (get_plan) for the ink editor [agent: claude-opus-5-5]
 - [x] tests/test_safe_writes.py incl. two-process race and MCP surface [agent: claude-opus-5-5]
 - [x] Version bump 0.12.0, CHANGELOG, INSTRUCTIONS [agent: claude-opus-5-5]
-- [ ] Merge to main, tag v0.12.0, dispatch Publish (PyPI + MCP Registry), verify [agent: claude-opus-5-5]
+- [x] Merged to main; 0.12.0 was never published on its own, PyPI and the MCP Registry got 0.14.0 on 2026-12-15 [agent: claude-opus-5-5]
 
 ## v0.13 — The PowerPlan editor
 > Edit plans in place in the browser, live with agents, in PowerScroll's ink look.
@@ -285,7 +285,7 @@ heavy deps.
 - [x] links(version) host hook: card number and column on task rows [agent: claude-opus-5-5]
 - [x] kickoff host hook: dialog (iteration, board, card preview), result with spawn calls [agent: claude-opus-5-5]
 - [x] refresh() / reload() API; version 0.14.0, CHANGELOG [agent: claude-opus-5-5]
-- [ ] Merge to main, publish with 0.12/0.13 (PyPI + MCP Registry) [agent: claude-opus-5-5]
+- [x] Merge to main, publish (0.14.0 on PyPI and the MCP Registry, 2026-12-15) [agent: claude-opus-5-5]
 
 ### Site — the landing page joins the Power tools family
 **Goal:** Owner request 2026-12-13: one coherent design across all six Power tools sites.
