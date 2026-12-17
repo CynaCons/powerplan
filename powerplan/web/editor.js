@@ -454,10 +454,12 @@
       const qFocus = document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-q],[data-path]') ? document.activeElement.dataset.q != null ? '[data-q]' : '[data-path]' : null;
       root.className = 'pp' + (S.rail ? '' : ' pp--railshut') + (opts.className ? ' ' + opts.className : '');
       root.dataset.readonly = String(!!(S.doc && readOnly()));
+      const tabsLeft = tabsScroll();
       root.innerHTML = '<div class="pp-shell">' + (S.mode === 'standalone' ? tabsHtml() : '') + '</div>' +
         (S.doc ? headHtml() + toolHtml() + '<div class="pp-body">' + railHtml() + mainHtml() + '</div>' : emptyHtml()) +
         (S.kick && S.doc ? kickoffHtml() : '');
       const sc2 = root.querySelector('.pp-main'); if (sc2) sc2.scrollTop = top;
+      tabsScroll(tabsLeft);
       if (qFocus) { const q = root.querySelector(qFocus); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
       if (focus) {
         if (focus.it != null) {
@@ -581,6 +583,19 @@
     }
 
     /* ---- tabs ------------------------------------------------------------- */
+    /* Tabs keep their width and the bar scrolls sideways when they do not fit.
+       tabsScroll() reads the bar's offset; tabsScroll(left) restores it after a
+       redraw and brings the active tab into view. */
+    function tabsScroll(left) {
+      const bar = root.querySelector('.pp-tabs'); if (!bar) return 0;
+      if (left === undefined) return bar.scrollLeft;
+      bar.scrollLeft = left;
+      const on = bar.querySelector('.pp-tab.is-on'); if (!on) return left;
+      const a = on.offsetLeft, z = a + on.offsetWidth;
+      if (a < bar.scrollLeft) bar.scrollLeft = a - 10;
+      else if (z > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = z - bar.clientWidth + 44;
+      return bar.scrollLeft;
+    }
     async function switchTab(id) {
       if (id === S.active && S.doc) return;
       await flushNow();
@@ -747,7 +762,7 @@
           if (!S.doc && S.active) await switchTab(S.active);
           else if (S.active !== prevActive && S.active) await switchTab(S.active);
           else if (!root.contains(document.activeElement) || !document.activeElement.isContentEditable) render(keepCaret());
-          else { const tabs = root.querySelector('.pp-shell'); if (tabs) tabs.innerHTML = tabsHtml(); }
+          else { const tabs = root.querySelector('.pp-shell'); if (tabs) { const left = tabsScroll(); tabs.innerHTML = tabsHtml(); tabsScroll(left); } }
         }
       } catch (_) {}
       statePolling = false;

@@ -244,3 +244,21 @@ def test_open_plan_without_editor_and_no_start(tmp_path, monkeypatch):
     p = _plan(tmp_path)
     with pytest.raises(RuntimeError):
         web.open_plan(str(p), start=False)
+
+
+def test_tab_pieces_never_shrink_under_their_text():
+    # `.pp *` sets min-width: 0, so a tab whose pieces could shrink drew the
+    # agent chip and the × over the plan name (0.14.0). Tabs keep their size
+    # and the bar scrolls instead.
+    import re
+    from pathlib import Path
+    css = (Path(__file__).parent.parent / "powerplan" / "web" / "editor.css").read_text()
+    def rule(sel):
+        m = re.search(r"(?m)^" + re.escape(sel) + r" \{([^}]*)\}", css)
+        assert m, sel
+        return m.group(1)
+    assert "overflow-x: auto" in rule(".pp-tabs")
+    for sel in (".pp-tab", ".pp-tab__n", ".pp-tab .pp-chipag", ".pp-tab__x"):
+        assert "flex: none" in rule(sel), sel
+    assert "text-overflow: ellipsis" in rule(".pp-tab__n")
+    assert "text-overflow: ellipsis" in rule(".pp-tab .pp-chipag")
