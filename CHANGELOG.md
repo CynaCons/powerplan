@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.1 — 2026-12-17
+
+- `powerplan web`: tab names and the agent chip no longer overlap. A tab keeps
+  its width: a long plan name ellipsizes at 28 characters, the agent chip at
+  128 px (full name on hover), and the progress ring and × never shrink. When
+  the tabs no longer fit, the tab bar scrolls sideways; redraws keep its
+  position and bring the active tab into view.
+
 ## 0.14.0 — 2026-12-10
 
 The editor, embeddable with an Agent Board.

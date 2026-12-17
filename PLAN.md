@@ -292,6 +292,14 @@ heavy deps.
 - [x] Owner request 2026-12-13: redesign and clean up the Power tools sites as one family
 - [x] site/ is static HTML on the shared site/family/ system (React + Tailwind build removed); example plans at site/examples/ [agent: claude-opus-5-5]
 
+### v0.14.1 — Editor tabs: agent chip no longer overlaps
+**Goal:** Owner report 2026-12-17: in the web viewer the tab names and agent chips overlapped. Tabs keep their size and the bar scrolls.
+- [x] Owner report 2026-12-17: tab names and agent chips overlap in powerplan web [agent: claude-opus-5-5]
+- [x] Tabs keep their width: name ellipsizes at 28ch, agent chip at 128px, ring and × never shrink [agent: claude-opus-5-5]
+- [x] Tab bar scrolls sideways when tabs no longer fit; redraws keep the offset and bring the active tab into view [agent: claude-opus-5-5]
+- [x] Version 0.14.1, CHANGELOG [agent: claude-opus-5-5]
+- [ ] Merge to main, release [agent: claude-opus-5-5]
+
 ## Backlog
 - Move **Current Status** to top of managed template (powernote convention)
 - Backlog item CRUD: `update_backlog_item` / `remove_backlog_item` (iteration tasks got this in v0.5.1; backlog entries are still append-only)
