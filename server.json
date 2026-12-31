@@ -1,10 +1,19 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.CynaCons/powerplan",
-  "title": "powerplan",
+  "title": "PowerPlan",
   "description": "MCP server that makes PLAN.md the operational backbone of agentic development",
-  "version": "0.14.1",
+  "version": "0.14.2",
   "websiteUrl": "https://cynacons.github.io/powerplan/",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/CynaCons/powerplan/main/site/family/marks/plan.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/CynaCons/powerplan",
     "source": "github",
@@ -14,7 +23,7 @@
     {
       "registryType": "pypi",
       "identifier": "powerplan-mcp",
-      "version": "0.14.1",
+      "version": "0.14.2",
       "registryBaseUrl": "https://pypi.org",
       "runtimeHint": "uvx",
       "transport": {

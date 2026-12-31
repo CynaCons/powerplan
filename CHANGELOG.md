@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.2 — 2026-12-31
+
+- The MCP Registry entry is titled "PowerPlan", like the other Power tools, and
+  has an icon. The ID stays `io.github.CynaCons/powerplan`; no code changes.
+
 ## 0.14.1 — 2026-12-17
 
 - `powerplan web`: tab names and the agent chip no longer overlap. A tab keeps
