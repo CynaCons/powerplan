@@ -16,6 +16,7 @@
   <a href="https://modelcontextprotocol.io"><img alt="MCP server" src="https://img.shields.io/badge/MCP-server-14181A"></a>
   <img alt="Python" src="https://img.shields.io/pypi/pyversions/powerplan-mcp?color=14181A">
   <a href="https://github.com/CynaCons/powerplan/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-14181A"></a>
+  <a href="https://glama.ai/mcp/servers/CynaCons/powerplan"><img alt="Glama listing and score" src="https://glama.ai/mcp/servers/CynaCons/powerplan/badges/score.svg"></a>
 </p>
 
 <p align="center">
