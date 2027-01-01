@@ -300,6 +300,12 @@ heavy deps.
 - [x] Version 0.14.1, CHANGELOG [agent: claude-opus-5-5]
 - [ ] Merge to main, release [agent: claude-opus-5-5]
 
+### v0.14.3 — A title that says what it does
+**Goal:** Owner request 2026-12-31: the tool names drown in gaming results when people search. The name stays; every title now says what the tool does, and the family is called "Power Tools for AI agents".
+- [x] "PowerPlan: your PLAN.md, shared with your AI agents" on the site, in the README and as the MCP Registry title [agent: claude-opus-5-6]
+- [x] "Power Tools for AI agents" in the family bar, section, footer and diagram (`site/family/`, same copy in all nine repos) [agent: claude-opus-5-6]
+- [x] Release v0.14.3; no change to how the tool works [agent: claude-opus-5-6]
+
 ## Backlog
 - Move **Current Status** to top of managed template (powernote convention)
 - Backlog item CRUD: `update_backlog_item` / `remove_backlog_item` (iteration tasks got this in v0.5.1; backlog entries are still append-only)

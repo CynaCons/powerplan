@@ -19,7 +19,7 @@ from .plan_writer import write_plan, write_plan_file
 from .discovery import find_plan_md, load_plan
 from .mutations import apply_ops
 
-__version__ = "0.14.2"
+__version__ = "0.14.3"
 __all__ = [
     "BacklogItem",
     "BacklogSection",

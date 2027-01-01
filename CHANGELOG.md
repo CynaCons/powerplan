@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.3 — 2027-01-01
+
+- The MCP Registry, README and site title now say what the tool does: "PowerPlan:
+  your PLAN.md, shared with your AI agents". The PyPI summary says it too. No code
+  changes; the ID stays `io.github.CynaCons/powerplan`.
+
 ## 0.14.2 — 2026-12-31
 
 - The MCP Registry entry is titled "PowerPlan", like the other Power tools, and
